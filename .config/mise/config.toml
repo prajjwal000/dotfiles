@@ -69,8 +69,18 @@
 # SDDM reads ~/.local/share/sddm/themes/ as well, so the greeter theme itself
 # needs no root. Only this tiny drop-in does, and nothing owns it, so pacman
 # upgrades never conflict with it.
+# The directory is declared explicitly: bootstrap.files never creates a missing
+# parent on its own.
+[bootstrap.directories."/etc/sddm.conf.d"]
+owner = "root"
+group = "root"
+mode = "0755"
+
 [bootstrap.files."/etc/sddm.conf.d/theme.conf"]
 source = "../../sddm/theme.conf"
+owner = "root"
+group = "root"
+mode = "0644"
 
 # ---------------------------------------------------------------------------
 # Services
