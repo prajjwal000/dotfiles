@@ -1,0 +1,7 @@
+# runtime state written by the shell
+.config/quickshell/state/
+.config/quickshell/theme.conf
+.config/quickshell/wallpaper.conf
+.config/quickshell/bar-state.json
+.config/quickshell/monitor-manager.conf
+.config/quickshell/.qmlls.ini

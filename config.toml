@@ -1,0 +1,8 @@
+# Machine bootstrap configuration for mise (global config).
+# On a new machine:  mise bootstrap --adopt <repo-url>
+
+[bootstrap.packages]
+neovim = "latest"
+
+[dotfiles]
+"~/.config/nvim" = { source = "nvim", mode = "copy" }

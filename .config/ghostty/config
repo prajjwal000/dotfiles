@@ -1,0 +1,27 @@
+font-size = 16
+font-family = Fira Code
+font-feature = -calt -liga
+quick-terminal-size = 50%
+
+keybind = ctrl+space>n=new_tab
+keybind = ctrl+space>x=close_tab
+keybind = ctrl+backquote=toggle_quick_terminal
+
+keybind = ctrl+space>arrow_right=new_split:right
+keybind = ctrl+space>arrow_down=new_split:down
+keybind = ctrl+space>arrow_left=new_split:left
+keybind = ctrl+space>arrow_up=new_split:up
+
+window-show-tab-bar = always
+window-new-tab-position = end
+gtk-tabs-location = top
+gtk-toolbar-style = flat
+gtk-wide-tabs = false
+
+#config-file = ./solarized_osaka_dark
+theme = TokyoNight Night
+
+custom-shader = ./cursor_tail.glsl
+#background-opacity = 0.8
+#background-blur = true
+#window-theme = ghostty

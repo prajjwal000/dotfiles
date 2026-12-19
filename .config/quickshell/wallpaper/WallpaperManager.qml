@@ -1,0 +1,62 @@
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import QtQuick
+import QtQuick.Layouts
+import qs.components
+
+Scope {
+  id: root
+  property var theme: DefaultTheme {}
+  property string font: "JetBrainsMono Nerd Font Propo"
+
+  IpcHandler {
+    target: "wallpaper"
+
+    function toggle(): void {
+      if (picker.visible) {
+        picker.close();
+        return;
+      }
+      if (WallpaperService.wallpapers.length === 0) WallpaperService.rescan();
+      picker.open();
+    }
+  }
+
+  // Model for the tiled picker. Videos have no still image, so they are shown
+  // as a labelled tile and played with mpvpaper when picked.
+  property var pickerModel: {
+    const list = [];
+    const paths = WallpaperService.wallpapers;
+    for (let i = 0; i < paths.length; i++) {
+      const p = paths[i];
+      const name = p.split("/").pop();
+      const isVideo = /\.(mp4|mkv|webm|mov)$/i.test(p);
+      list.push({
+        "path": isVideo ? "" : p,
+        "label": name,
+        "sublabel": isVideo ? "video wallpaper" : "",
+        "videoPath": p,
+        "isVideo": isVideo
+      });
+    }
+    return list;
+  }
+
+  TilePicker {
+    id: picker
+    theme: root.theme
+    font: root.font
+    title: "WALLPAPERS"
+    hint: "videos play as live wallpapers"
+    model: root.pickerModel
+    columns: 4
+    tileWidth: 240
+    tileHeight: 150
+
+    onSelected: item => {
+      if (item && item.videoPath)
+        WallpaperService.setWallpaper(item.videoPath);
+    }
+  }
+}

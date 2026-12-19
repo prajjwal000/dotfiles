@@ -1,0 +1,125 @@
+# Global mise configuration — one-click machine setup.
+#
+# New machine:
+#   mise bootstrap --from <repo-url> --from-dir ~/.dotfiles --config-dir .config/mise
+#
+# This file lives at <root>/.config/mise/config.toml, so every relative source
+# below is resolved from <root>/.config/mise/.
+
+# ---------------------------------------------------------------------------
+# System packages
+# ---------------------------------------------------------------------------
+
+[bootstrap.packages]
+# desktop
+"pacman:hyprland" = "latest"                # >= 0.57 (the hl.* Lua config API)
+"pacman:hyprpolkitagent" = "latest"
+"pacman:hypridle" = "latest"
+"pacman:quickshell" = "latest"
+"pacman:ghostty" = "latest"
+"pacman:sddm" = "latest"
+"pacman:polkit" = "latest"
+"pacman:xdg-desktop-portal-hyprland" = "latest"
+"pacman:xdg-desktop-portal-gtk" = "latest"
+"pacman:xdg-user-dirs" = "latest"
+"pacman:networkmanager" = "latest"
+"pacman:playerctl" = "latest"
+"pacman:brightnessctl" = "latest"
+
+# theme engine + wallpapers
+"pacman:matugen" = "latest"                 # the theme engine's only external call
+"pacman:awww" = "latest"                    # wallpaper transitions
+"pacman:mpvpaper" = "latest"                # video wallpapers
+"pacman:ffmpeg" = "latest"                  # video -> still frame for theming
+
+# shell + editor + launcher deps
+"pacman:fish" = "latest"
+"pacman:neovim" = "latest"
+"pacman:cliphist" = "latest"                # launcher clipboard mode
+"pacman:wl-clipboard" = "latest"
+"pacman:ttf-jetbrains-mono-nerd" = "latest"
+"pacman:ttf-jetbrains-mono" = "latest"
+
+# build basics
+"pacman:git" = "latest"
+"pacman:base-devel" = "latest"
+
+# sddm greeter theme (qylock "pixel-*" themes are QML + video)
+"pacman:qt6-declarative" = "latest"
+"pacman:qt6-5compat" = "latest"
+"pacman:qt6-svg" = "latest"
+"pacman:qt6-multimedia" = "latest"
+"pacman:qt6-multimedia-ffmpeg" = "latest"
+"pacman:gst-plugins-base" = "latest"
+"pacman:gst-plugins-good" = "latest"
+"pacman:gst-plugins-bad" = "latest"
+
+# ---------------------------------------------------------------------------
+# Repositories
+# ---------------------------------------------------------------------------
+
+# qylock: SDDM greeter themes + the quickshell lockscreen runtime.
+# Provides the 38 lockscreen themes and the "pixel-night-city" greeter theme.
+[bootstrap.repos]
+"~/.local/share/qylock" = { url = "https://github.com/Darkkal44/qylock.git", depth = 1 }
+
+# ---------------------------------------------------------------------------
+# System files
+# ---------------------------------------------------------------------------
+
+# SDDM reads ~/.local/share/sddm/themes/ as well, so the greeter theme itself
+# needs no root. Only this tiny drop-in does, and nothing owns it, so pacman
+# upgrades never conflict with it.
+[bootstrap.files."/etc/sddm.conf.d/theme.conf"]
+source = "../../sddm/theme.conf"
+
+# ---------------------------------------------------------------------------
+# Services
+# ---------------------------------------------------------------------------
+
+# Enable SDDM at boot but never start it during setup — starting it would
+# terminate the running session. Switch to the greeter with `sudo systemctl
+# start sddm` (or reboot) when you are ready.
+[bootstrap.services.sddm]
+state = "unchanged"
+enabled = true
+
+# ---------------------------------------------------------------------------
+# Dotfiles
+# ---------------------------------------------------------------------------
+
+[dotfiles]
+"~/.config/nvim"        = { source = "../nvim", mode = "copy" }
+"~/.config/quickshell"  = { source = "../quickshell", mode = "copy" }
+"~/.config/hypr"        = { source = "../hypr", mode = "copy" }
+"~/.config/ghostty"     = { source = "../ghostty", mode = "copy" }
+"~/.config/fish"        = { source = "../fish", mode = "copy" }
+"~/Pictures/Wallpapers" = { source = "../../Pictures/Wallpapers", mode = "copy" }
+
+# ---------------------------------------------------------------------------
+# Bootstrap task (runs last, every time — must be idempotent)
+# ---------------------------------------------------------------------------
+
+[tasks.bootstrap]
+description = "Wire up the qylock lockscreen themes and the SDDM greeter theme"
+run = """
+set -eu
+QL="$HOME/.local/share/qylock"
+
+mkdir -p "$HOME/.config/qylock" "$HOME/.local/share" "$HOME/.local/share/sddm/themes"
+
+# Lockscreen themes: prefer the qylock checkout; keep an existing local copy.
+if [ ! -e "$HOME/.config/qylock/themes" ] && [ -d "$QL/themes" ]; then
+  ln -s "$QL/themes" "$HOME/.config/qylock/themes"
+fi
+
+# Quickshell lockscreen runtime (lock.sh, lock_shell.qml, shim, imports).
+if [ -d "$QL/quickshell-lockscreen" ] && [ ! -e "$HOME/.local/share/quickshell-lockscreen" ]; then
+  ln -s "$QL/quickshell-lockscreen" "$HOME/.local/share/quickshell-lockscreen"
+fi
+
+# SDDM greeter theme, installed in the user-local theme dir (no root needed).
+if [ -d "$QL/themes/pixel-night-city" ] && [ ! -e "$HOME/.local/share/sddm/themes/pixel-night-city" ]; then
+  cp -r "$QL/themes/pixel-night-city" "$HOME/.local/share/sddm/themes/"
+fi
+"""
