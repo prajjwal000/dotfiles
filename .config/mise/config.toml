@@ -131,4 +131,11 @@ fi
 if [ -d "$QL/themes/pixel-night-city" ] && [ ! -e "$HOME/.local/share/sddm/themes/pixel-night-city" ]; then
   cp -r "$QL/themes/pixel-night-city" "$HOME/.local/share/sddm/themes/"
 fi
+
+# Hyprland plugin: scroll overview (hyprpm).
+if ! hyprpm list 2>/dev/null | grep -q "hyprland-scroll-overview"; then
+    hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git || true
+fi
+hyprpm enable scrolloverview 2>/dev/null || true
+hyprpm update 2>/dev/null || true
 """
