@@ -9,13 +9,18 @@ files, services and the user configs. `mise` applies it and gets out of the way.
 ## New machine
 
 ```bash
-# 1. install mise
-curl -fsSL https://mise.run | sh
-export PATH="$HOME/.local/bin:$PATH"
+# 1. install mise (Arch) — or: curl -fsSL https://mise.run | sh
+sudo pacman -S mise
 
 # 2. bootstrap everything
 mise bootstrap --from <this-repo-url> --from-dir ~/.dotfiles --config-dir .config/mise
 ```
+
+`mise` is a one-shot tool here: it applies the config below and then gets out of
+the way. Nothing in your session needs it afterwards, so it does not have to be
+activated in your shell. (If you want it in your shell anyway: `mise activate
+fish | source` — with the curl install use `~/.local/bin/mise activate fish |
+source`.)
 
 The bootstrap run:
 
