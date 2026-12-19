@@ -14,7 +14,6 @@
 # desktop
 "pacman:hyprland" = "latest"                # >= 0.57 (the hl.* Lua config API)
 "pacman:hyprpolkitagent" = "latest"
-"pacman:hypridle" = "latest"
 "pacman:quickshell" = "latest"
 "pacman:ghostty" = "latest"
 "pacman:sddm" = "latest"
