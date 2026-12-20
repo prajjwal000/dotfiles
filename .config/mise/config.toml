@@ -94,12 +94,6 @@ mode = "0644"
 state = "unchanged"
 enabled = true
 
-# NetworkManager owns the connection; the bar reads it with nmcli. Without it
-# the network pill always shows "Disconnected".
-[bootstrap.services.networkmanager]
-state = "started"
-enabled = true
-
 # ---------------------------------------------------------------------------
 # Dotfiles
 # ---------------------------------------------------------------------------
