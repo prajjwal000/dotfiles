@@ -158,6 +158,11 @@ pkexec ~/.local/bin/apply-greeter-theme pixel-night-city ~/.local/share/qylock/t
 The helper installs the theme and writes `/etc/sddm.conf.d/theme.conf` (and
 `/etc/sddm.conf`, which wins over the drop-in).
 
+The bootstrap task runs it with a 45 second timeout, so the bootstrap can
+never block on a password. If it did not go through, the task prints the
+command to run by hand instead of failing quietly. The theme name can be
+overridden with `GREETER_THEME=... mise bootstrap`.
+
 ### Testing a staged copy
 
 `qs ipc` talks to the instance whose config path is `~/.config/quickshell`, so

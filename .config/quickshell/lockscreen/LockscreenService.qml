@@ -222,7 +222,7 @@ Singleton {
     // never start a second one: that would ask for a second password
     if (greeterProcess.running) return;
 
-    greeterProcess.command = ["pkexec",
+    greeterProcess.command = ["timeout", "60", "pkexec",
       root.home + "/.local/bin/apply-greeter-theme", name, src];
     greeterProcess.running = true;
   }
