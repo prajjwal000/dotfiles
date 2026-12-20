@@ -127,27 +127,23 @@ fi
 
 # SDDM greeter theme. The greeter runs as root and cannot read inside a user
 # home, so the theme has to be installed in /usr/share/sddm/themes - that
-# needs root, so it goes through the polkit agent.
-#
-# A bootstrap must never block on a password, so the install gets a timeout
-# and the command is printed when it does not go through. The same helper
-# switches the greeter theme from the lockscreen picker.
+# needs root, so sudo asks for the password right here in the terminal.
+# The same helper switches the greeter theme from the lockscreen picker.
 GREETER_THEME="${GREETER_THEME:-pixel-night-city}"
-GREETER_CMD="pkexec $HOME/.local/bin/apply-greeter-theme $GREETER_THEME $QL/themes/$GREETER_THEME"
 if [ -d "$QL/themes/$GREETER_THEME" ] && [ -x "$HOME/.local/bin/apply-greeter-theme" ]; then
-    if timeout 45 $GREETER_CMD; then
+    if sudo "$HOME/.local/bin/apply-greeter-theme" "$GREETER_THEME" "$QL/themes/$GREETER_THEME"; then
         echo "greeter theme: $GREETER_THEME"
     else
         echo ""
-        echo "The SDDM greeter theme was NOT installed (it needs root)."
+        echo "The SDDM greeter theme was NOT installed."
         echo "Run this once to install it:"
-        echo "  $GREETER_CMD"
+        echo "  sudo $HOME/.local/bin/apply-greeter-theme $GREETER_THEME $QL/themes/$GREETER_THEME"
         echo ""
     fi
 fi
 
 # Hyprland plugin: scroll overview (hyprpm).
 hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git || true
-hyprpm enable scrolloverview 2>/dev/null || true
-hyprpm update 2>/dev/null || true
+hyprpm enable scrolloverview || true
+hyprpm update || true
 """

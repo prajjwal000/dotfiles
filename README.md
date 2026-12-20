@@ -151,17 +151,20 @@ not ask again).
 ### The SDDM greeter theme
 
 ```bash
-# installed by the bootstrap task (one password prompt)
-pkexec ~/.local/bin/apply-greeter-theme pixel-night-city ~/.local/share/qylock/themes/pixel-night-city
+# installed by the bootstrap task (sudo asks for the password in the terminal)
+sudo ~/.local/bin/apply-greeter-theme pixel-night-city ~/.local/share/qylock/themes/pixel-night-city
 ```
 
 The helper installs the theme and writes `/etc/sddm.conf.d/theme.conf` (and
 `/etc/sddm.conf`, which wins over the drop-in).
 
-The bootstrap task runs it with a 45 second timeout, so the bootstrap can
-never block on a password. If it did not go through, the task prints the
+The bootstrap task runs it with `sudo`, so the password is asked for in the
+terminal the bootstrap runs in. If it did not go through, the task prints the
 command to run by hand instead of failing quietly. The theme name can be
 overridden with `GREETER_THEME=... mise bootstrap`.
+
+The lockscreen picker uses the same helper through `pkexec` instead: the
+shell has no terminal, so the polkit agent shows the one password dialog.
 
 ### Testing a staged copy
 
