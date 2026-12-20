@@ -66,12 +66,11 @@ Singleton {
     stdout: StdioCollector {
       onStreamFinished: {
         const dir = text.trim();
-        if (dir !== "" && dir !== root.themesDir) {
-          root.themesDir = dir;
-          root.scanner.running = true;
-          root.assetScanner.running = true;
-          root.stillScanner.running = true;
-        }
+        if (dir !== "" && dir !== root.themesDir) root.themesDir = dir;
+        // the scan starts once the directory is known
+        scanner.running = true;
+        assetScanner.running = true;
+        stillScanner.running = true;
       }
     }
   }
