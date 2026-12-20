@@ -27,11 +27,11 @@ The bootstrap run:
 | Step | What it does |
 | --- | --- |
 | packages | hyprland, quickshell, ghostty, sddm, matugen, awww, mpvpaper, ffmpeg, cliphist, wl-clipboard, fonts, build tools |
-| files | `/etc/sddm.conf.d/theme.conf` (SDDM greeter theme) |
+| files | none (the greeter theme is set by the lockscreen picker, it needs root) |
 | services | enables `sddm.service` at boot (never starts it during setup), starts `NetworkManager` |
 | repos | clones `Darkkal44/qylock` → lockscreen themes + SDDM theme |
 | dotfiles | copies `nvim`, `quickshell`, `hypr`, `ghostty`, `fish`, `Pictures/Wallpapers` into place |
-| task | wires the qylock lockscreen themes and the SDDM theme |
+| task | wires the qylock lockscreen themes |
 
 Re-run it any time:
 
@@ -39,11 +39,6 @@ Re-run it any time:
 mise bootstrap --only dotfiles --yes    # refresh the user configs
 mise bootstrap --update --yes           # refresh packages + repos too
 ```
-
-> **The greeter theme is applied by the `files` step**, so `--only dotfiles`
-> does not touch it. Run `mise bootstrap files apply --yes` (or a full
-> `mise bootstrap`) once after changing `sddm/theme.conf`, then log out to
-> pick the theme up — SDDM only reads its configuration when it starts.
 
 ## Layout
 
@@ -62,7 +57,6 @@ mise bootstrap --update --yes           # refresh packages + repos too
 ├── ghostty/             # → ~/.config/ghostty
 └── fish/                # → ~/.config/fish
 Pictures/Wallpapers/     # → ~/Pictures/Wallpapers
-sddm/theme.conf          # → /etc/sddm.conf.d/theme.conf
 ```
 
 ## The theme engine
@@ -150,21 +144,22 @@ not ask again).
 
 ### The SDDM greeter theme
 
+The bootstrap does **not** set a greeter theme: the greeter runs as root and
+cannot read inside a user home, so the theme has to be installed into
+`/usr/share/sddm/themes`, which needs root - and a bootstrap should not ask
+for a password.
+
+Picking a lockscreen theme does it instead: the picker installs the theme
+system-wide and asks for the password once (through the polkit agent, since
+the shell has no terminal).
+
 ```bash
-# installed by the bootstrap task (sudo asks for the password in the terminal)
+# or by hand
 sudo ~/.local/bin/apply-greeter-theme pixel-night-city ~/.local/share/qylock/themes/pixel-night-city
 ```
 
 The helper installs the theme and writes `/etc/sddm.conf.d/theme.conf` (and
 `/etc/sddm.conf`, which wins over the drop-in).
-
-The bootstrap task runs it with `sudo`, so the password is asked for in the
-terminal the bootstrap runs in. If it did not go through, the task prints the
-command to run by hand instead of failing quietly. The theme name can be
-overridden with `GREETER_THEME=... mise bootstrap`.
-
-The lockscreen picker uses the same helper through `pkexec` instead: the
-shell has no terminal, so the polkit agent shows the one password dialog.
 
 ### Testing a staged copy
 

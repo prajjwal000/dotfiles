@@ -36,6 +36,7 @@ Scope {
     property var model: []
     property string title: ""
     property string hint: ""
+    property string emptyText: "nothing here yet"
     property bool visible: false
 
     // optional category rail (folder names, "" is the root folder)
@@ -599,7 +600,7 @@ Scope {
         Text {
             anchors.centerIn: parent
             visible: root.visible && root.model.length === 0
-            text: "nothing here yet"
+            text: root.emptyText
             color: root.theme.textMuted
             font.pixelSize: 16 * root.ui
             font.family: root.font

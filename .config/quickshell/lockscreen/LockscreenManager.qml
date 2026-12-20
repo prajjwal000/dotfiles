@@ -37,6 +37,11 @@ Scope {
     function pick(): void {
       picker.activateCurrent();
     }
+
+    // How many themes the picker found.
+    function count(): int {
+      return LockscreenService.themes.length;
+    }
   }
 
   // qylock themes, with their animated preview from the qylock Assets folder.
@@ -65,6 +70,7 @@ Scope {
     font: root.font
     title: "LOCKSCREEN THEMES"
     hint: "qylock themes"
+    emptyText: "no qylock themes found - run `mise bootstrap` to clone them"
     model: root.pickerModel
 
     onSelected: item => {
