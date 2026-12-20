@@ -141,10 +141,22 @@ qs ipc call bar toggleStyle              # pill <-> strip
 qs ipc call bar setStyle strip
 ```
 
-Picking a lockscreen theme does **not** change the SDDM greeter: that needs
-root, so it would ask for a password on every pick. The greeter theme is
-pinned by the bootstrap (`sddm/theme.conf`); `lockscreen greeter <name>`
-changes it explicitly, and asks once.
+Picking a lockscreen theme changes the lock screen **and** the SDDM greeter.
+The greeter runs as root and cannot read inside a user home, so the theme has
+to be installed in `/usr/share/sddm/themes` - that needs root, so it goes
+through the polkit agent. It is a single password dialog (the agent
+remembers the authorisation for a while, so picking a few themes in a row does
+not ask again).
+
+### The SDDM greeter theme
+
+```bash
+# installed by the bootstrap task (one password prompt)
+pkexec ~/.local/bin/apply-greeter-theme pixel-night-city ~/.local/share/qylock/themes/pixel-night-city
+```
+
+The helper installs the theme and writes `/etc/sddm.conf.d/theme.conf` (and
+`/etc/sddm.conf`, which wins over the drop-in).
 
 ### Testing a staged copy
 

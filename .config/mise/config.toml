@@ -94,6 +94,12 @@ mode = "0644"
 state = "unchanged"
 enabled = true
 
+# NetworkManager owns the connection; the bar reads it with nmcli. Without it
+# the network pill always shows "Disconnected".
+[bootstrap.services.NetworkManager]
+state = "running"
+enabled = true
+
 # ---------------------------------------------------------------------------
 # Dotfiles
 # ---------------------------------------------------------------------------
@@ -105,6 +111,7 @@ enabled = true
 "~/.config/ghostty"     = { source = "../ghostty", mode = "copy" }
 "~/.config/fish"        = { source = "../fish", mode = "copy" }
 "~/Pictures/Wallpapers" = { source = "../../Pictures/Wallpapers", mode = "copy" }
+"~/.local/bin/apply-greeter-theme" = { source = "../scripts/apply-greeter-theme", mode = "copy" }
 
 # ---------------------------------------------------------------------------
 # Bootstrap task (runs last, every time — must be idempotent)
@@ -128,9 +135,13 @@ if [ -d "$QL/quickshell-lockscreen" ] && [ ! -e "$HOME/.local/share/quickshell-l
   ln -s "$QL/quickshell-lockscreen" "$HOME/.local/share/quickshell-lockscreen"
 fi
 
-# SDDM greeter theme, installed in the user-local theme dir (no root needed).
-if [ -d "$QL/themes/pixel-night-city" ] && [ ! -e "$HOME/.local/share/sddm/themes/pixel-night-city" ]; then
-  cp -r "$QL/themes/pixel-night-city" "$HOME/.local/share/sddm/themes/"
+# SDDM greeter theme. The greeter runs as root and cannot read inside a user
+# home, so the theme has to be installed in /usr/share/sddm/themes - that
+# needs root, so it goes through the polkit agent (one password prompt).
+# The same helper switches the greeter theme from the lockscreen picker.
+if [ -d "$QL/themes/pixel-night-city" ] && [ -x "$HOME/.local/bin/apply-greeter-theme" ]; then
+    pkexec "$HOME/.local/bin/apply-greeter-theme" pixel-night-city "$QL/themes/pixel-night-city" || \
+        echo "could not install the greeter theme (no permission) - pick one in the lockscreen picker"
 fi
 
 # Hyprland plugin: scroll overview (hyprpm).

@@ -24,9 +24,15 @@ Singleton {
 
   property list<string> themes: []
   property string currentTheme: ""
+  property string lastError: ""
 
   readonly property string home: Quickshell.env("HOME")
-  readonly property string themesDir: home + "/.config/qylock/themes"
+
+  // Where the themes live. The bootstrap links ~/.config/qylock/themes to the
+  // qylock checkout, but a machine that was set up by hand (or that ran the
+  // bootstrap before the repository was cloned) only has the checkout.
+  property string themesDir: home + "/.config/qylock/themes"
+  readonly property string qylockThemesDir: home + "/.local/share/qylock/themes"
   readonly property string assetsDir: home + "/.local/share/qylock/Assets"
   readonly property string configPath: home + "/.config/qylock/theme"
 
@@ -49,6 +55,26 @@ Singleton {
   // ------------------------------------------------------------------
   // Scanning
   // ------------------------------------------------------------------
+
+  // Picks the directory that actually holds the themes.
+  Process {
+    id: rootFinder
+    command: ["sh", "-c",
+      "if [ -d \"$1\" ]; then echo \"$1\"; elif [ -d \"$2\" ]; then echo \"$2\"; else echo \"$1\"; fi",
+      "sh", root.home + "/.config/qylock/themes", root.qylockThemesDir]
+    running: false
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const dir = text.trim();
+        if (dir !== "" && dir !== root.themesDir) {
+          root.themesDir = dir;
+          root.scanner.running = true;
+          root.assetScanner.running = true;
+          root.stillScanner.running = true;
+        }
+      }
+    }
+  }
 
   // theme names (directories that contain a Main.qml)
   Process {
@@ -120,18 +146,14 @@ Singleton {
   }
 
   Component.onCompleted: {
-    scanner.running = true;
-    assetScanner.running = true;
-    stillScanner.running = true;
+    rootFinder.running = true;
   }
 
   function rescan() {
     themes = [];
     gifIndex = ({});
     stillIndex = ({});
-    scanner.running = true;
-    assetScanner.running = true;
-    stillScanner.running = true;
+    rootFinder.running = true;
   }
 
   // ------------------------------------------------------------------
@@ -164,30 +186,45 @@ Singleton {
     return root.gifFor(name);
   }
 
+  // The directory of a theme (the source for the greeter install).
+  function themeDirFor(name) {
+    const dir = root.themesDir + "/" + name;
+    return root.themes.includes(name) ? dir : "";
+  }
+
   // ------------------------------------------------------------------
   // Applying a theme
   // ------------------------------------------------------------------
 
+  // Picking a theme changes both places: the in-session lock screen and the
+  // SDDM greeter. The lock screen needs no permission, the greeter does -
+  // but that is a single polkit prompt, and the agent remembers it for a
+  // while, so picking a few themes in a row does not ask again.
   function setTheme(name) {
     currentTheme = name;
 
-    // Save to config for in-session lock
+    // the in-session lock screen
     saveProcess.command = ["sh", "-c",
       "mkdir -p \"$HOME/.config/qylock\" && printf '%s' \"$1\" > \"$HOME/.config/qylock/theme\"", "sh", name
     ];
     saveProcess.running = true;
 
-    // The SDDM greeter is deliberately NOT touched here:
-    //   - the greeter theme is pinned by the bootstrap (sddm/theme.conf)
-    //   - changing it needs root, so every pick would ask for a password
-    // Use applyGreeter() when it really should change.
+    // the SDDM greeter
+    root.applyGreeter(name);
   }
 
-  // Apply a lockscreen theme to the SDDM greeter as well. This needs root,
-  // so hyprpolkitagent asks for the password - but only when it is asked for.
+  // Install a theme as the SDDM greeter theme (needs root).
   function applyGreeter(name) {
+    const src = root.themeDirFor(name);
+    if (src === "") {
+      root.lastError = "unknown theme: " + name;
+      return;
+    }
+    // never start a second one: that would ask for a second password
+    if (greeterProcess.running) return;
+
     greeterProcess.command = ["pkexec",
-      Quickshell.env("HOME") + "/.local/share/quickshell-lockscreen/apply-sddm-theme.sh", name];
+      root.home + "/.local/bin/apply-greeter-theme", name, src];
     greeterProcess.running = true;
   }
 
@@ -201,5 +238,11 @@ Singleton {
     id: greeterProcess
     command: []
     running: false
+    stdout: StdioCollector {
+      onStreamFinished: if (text.trim() !== "") root.lastError = ""
+    }
+    stderr: StdioCollector {
+      onStreamFinished: if (text.trim() !== "") root.lastError = text.trim()
+    }
   }
 }
