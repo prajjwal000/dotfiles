@@ -44,35 +44,6 @@
 "pacman:git" = "latest"
 "pacman:base-devel" = "latest"
 
-# sddm greeter theme (qylock "pixel-*" themes are QML + video)
-"pacman:qt6-declarative" = "latest"
-"pacman:qt6-5compat" = "latest"
-"pacman:qt6-svg" = "latest"
-"pacman:qt6-multimedia" = "latest"
-"pacman:qt6-multimedia-ffmpeg" = "latest"
-"pacman:gst-plugins-base" = "latest"
-"pacman:gst-plugins-good" = "latest"
-"pacman:gst-plugins-bad" = "latest"
-
-# ---------------------------------------------------------------------------
-# Repositories
-# ---------------------------------------------------------------------------
-
-# qylock: SDDM greeter themes + the quickshell lockscreen runtime.
-# Provides the 38 lockscreen themes and the "pixel-night-city" greeter theme.
-[bootstrap.repos]
-"~/.local/share/qylock" = { url = "https://github.com/Darkkal44/qylock.git", depth = 1 }
-
-# ---------------------------------------------------------------------------
-# System files
-# ---------------------------------------------------------------------------
-#
-# There are none: the SDDM greeter theme is not set by the bootstrap. The
-# greeter runs as root and cannot read inside a user home, so the theme has to
-# be installed into /usr/share/sddm/themes, which needs root. That is done
-# when you pick a lockscreen theme (the lockscreen picker asks for the
-# password once and installs the theme it picked).
-
 # ---------------------------------------------------------------------------
 # Services
 # ---------------------------------------------------------------------------
@@ -101,37 +72,15 @@ enabled = true
 "~/.config/ghostty"     = { source = "../ghostty", mode = "copy" }
 "~/.config/fish"        = { source = "../fish", mode = "copy" }
 "~/Pictures/Wallpapers" = { source = "../../Pictures/Wallpapers", mode = "copy" }
-"~/.local/bin/apply-greeter-theme" = { source = "../scripts/apply-greeter-theme", mode = "copy" }
 
 # ---------------------------------------------------------------------------
 # Bootstrap task (runs last, every time — must be idempotent)
 # ---------------------------------------------------------------------------
 
 [tasks.bootstrap]
-description = "Wire up the qylock lockscreen themes and the SDDM greeter theme"
+description = "Install the Hyprland scroll overview plugin"
 run = """
 set -eu
-QL="$HOME/.local/share/qylock"
-
-mkdir -p "$HOME/.config/qylock" "$HOME/.local/share" "$HOME/.local/share/sddm/themes"
-
-# Lockscreen themes: prefer the qylock checkout; keep an existing local copy.
-if [ ! -e "$HOME/.config/qylock/themes" ] && [ -d "$QL/themes" ]; then
-  ln -s "$QL/themes" "$HOME/.config/qylock/themes"
-fi
-
-# Quickshell lockscreen runtime (lock.sh, lock_shell.qml, shim, imports).
-if [ -d "$QL/quickshell-lockscreen" ] && [ ! -e "$HOME/.local/share/quickshell-lockscreen" ]; then
-  ln -s "$QL/quickshell-lockscreen" "$HOME/.local/share/quickshell-lockscreen"
-fi
-
-# SDDM greeter theme: not set here on purpose. The greeter runs as root and
-# cannot read inside a user home, so the theme has to be installed into
-# /usr/share/sddm/themes - that needs root, and a bootstrap should not ask
-# for a password. Pick a lockscreen theme instead: the lockscreen picker
-# installs it and asks once.
-#
-#   sudo ~/.local/bin/apply-greeter-theme <theme> ~/.local/share/qylock/themes/<theme>
 
 # Hyprland plugin: scroll overview (hyprpm).
 hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git || true

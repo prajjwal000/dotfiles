@@ -27,11 +27,9 @@ The bootstrap run:
 | Step | What it does |
 | --- | --- |
 | packages | hyprland, quickshell, ghostty, sddm, matugen, awww, mpvpaper, ffmpeg, cliphist, wl-clipboard, fonts, build tools |
-| files | none (the greeter theme is set by the lockscreen picker, it needs root) |
 | services | enables `sddm.service` at boot (never starts it during setup), starts `NetworkManager` |
-| repos | clones `Darkkal44/qylock` → lockscreen themes + SDDM theme |
 | dotfiles | copies `nvim`, `quickshell`, `hypr`, `ghostty`, `fish`, `Pictures/Wallpapers` into place |
-| task | wires the qylock lockscreen themes |
+| task | installs the Hyprland scroll overview plugin |
 
 Re-run it any time:
 
@@ -48,10 +46,9 @@ mise bootstrap --update --yes           # refresh packages + repos too
 ├── nvim/                # → ~/.config/nvim
 ├── quickshell/          # → ~/.config/quickshell
 │   ├── theme-switcher/  # the theme engine (Theme.qml) + the picker panel
-│   ├── components/      # shared pieces (tiled picker, launcher theme adapter)
+│   ├── components/      # shared pieces (the carousel, launcher theme adapter)
 │   ├── bar/             # bar (pill | strip style, clock, network picker)
 │   ├── wallpaper/       # wallpaper picker (images + video wallpapers)
-│   ├── lockscreen/      # lockscreen theme picker (qylock themes)
 │   └── app-launcher/    # launcher (apps, clipboard, opacity, calculator)
 ├── hypr/                # → ~/.config/hypr
 ├── ghostty/             # → ~/.config/ghostty
@@ -86,14 +83,12 @@ back the way you left it after a reboot.
 | `Super + D` | launcher (apps / clipboard / opacity / calculator) |
 | `Super + W` | wallpaper picker (3D carousel, videos become live wallpapers) |
 | `Super + T` | theme picker (wallpaper-generated or a preset) |
-| `Super + L` | lockscreen theme picker (qylock themes) |
-| `Super + Alt + L` | lock the screen |
 | `Super + B` | show/hide the bar |
 
 Right-click the network icon in the bar to pick a Wi-Fi network; left-click
 toggles the Wi-Fi radio.
 
-### The wallpaper / lockscreen picker
+### The wallpaper picker
 
 `quickshell/components/Carousel.qml` is a port of 43pr's wallpaper picker: a
 horizontal strip of tiles in 3D perspective. The tile in the middle of the
@@ -125,41 +120,22 @@ qs ipc call wallpaper pick               # apply the wallpaper in the middle
 qs ipc call wallpaper apply /path/to.jpg # apply a wallpaper directly
 qs ipc call wallpaper setCategory gruvbox
 
-qs ipc call lockscreen toggle            # the lockscreen carousel
-qs ipc call lockscreen pick              # apply the theme in the middle
-qs ipc call lockscreen apply clockwork/orbital
-qs ipc call lockscreen greeter pixel-night-city   # also use it as the SDDM theme
-
 qs ipc call bar toggle
 qs ipc call bar toggleStyle              # pill <-> strip
 qs ipc call bar setStyle strip
 ```
 
-Picking a lockscreen theme changes the lock screen **and** the SDDM greeter.
-The greeter runs as root and cannot read inside a user home, so the theme has
-to be installed in `/usr/share/sddm/themes` - that needs root, so it goes
-through the polkit agent. It is a single password dialog (the agent
-remembers the authorisation for a while, so picking a few themes in a row does
-not ask again).
+### The greeter
 
-### The SDDM greeter theme
-
-The bootstrap does **not** set a greeter theme: the greeter runs as root and
-cannot read inside a user home, so the theme has to be installed into
-`/usr/share/sddm/themes`, which needs root - and a bootstrap should not ask
-for a password.
-
-Picking a lockscreen theme does it instead: the picker installs the theme
-system-wide and asks for the password once (through the polkit agent, since
-the shell has no terminal).
+SDDM is installed and enabled at boot, with its own theme. There is no
+lockscreen module and no greeter theme in this repo - if you want a themed
+greeter, install a theme into `/usr/share/sddm/themes` and point
+`/etc/sddm.conf` at it:
 
 ```bash
-# or by hand
-sudo ~/.local/bin/apply-greeter-theme pixel-night-city ~/.local/share/qylock/themes/pixel-night-city
+[Theme]
+Current=<theme-name>
 ```
-
-The helper installs the theme and writes `/etc/sddm.conf.d/theme.conf` (and
-`/etc/sddm.conf`, which wins over the drop-in).
 
 ### Testing a staged copy
 

@@ -310,8 +310,6 @@ hl.bind(mainMod .. " + SHIFT + E",
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs ipc call wallpaper toggle"))
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("qs ipc call theme toggle"))
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs ipc call lockscreen toggle"))
-hl.bind(mainMod .. " + ALT + L", hl.dsp.exec_cmd("$HOME/.local/share/quickshell-lockscreen/lock.sh"))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 local closeWindowBind = hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.window.close())
 closeWindowBind:set_enabled(true)
