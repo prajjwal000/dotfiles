@@ -31,7 +31,7 @@ Scope {
 
   FileView {
     id: barStateFile
-    path: Quickshell.env("HOME") + "/.config/quickshell/bar-state.json"
+    path: (Quickshell.env("QS_CONFIG_DIR") || Quickshell.shellDir) + "/bar-state.json"
     blockLoading: true
     watchChanges: true
     printErrors: false
@@ -389,16 +389,27 @@ Scope {
       }
 
       Item {
+        id: barRow
         anchors.fill: parent
         anchors.leftMargin: 10
         anchors.rightMargin: 10
 
-        // Left section: Workspaces + Now Playing
-        Row {
-          id: leftSection
+        // Left section: Workspaces + Now Playing.
+        // It is clipped and capped at 30% of the bar so it can never grow
+        // into the clock.
+        Item {
+          id: leftArea
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
-          spacing: 8
+          height: parent.height
+          width: Math.min(leftSection.implicitWidth, parent.width * 0.30)
+          clip: true
+
+          Row {
+            id: leftSection
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
 
           // Workspaces
           Row {
@@ -524,16 +535,21 @@ Scope {
             visible: text !== ""
             width: Math.min(implicitWidth, 220)
           }
+          }
         }
 
-        // Center section: 43PR-style clock (bold HH:MM, small seconds, day+date)
+        // Center section: 43PR-style clock (bold HH:MM, small seconds, day+date).
+        // It is anchored to the centre of the bar itself, so it stays visible
+        // no matter how wide the side sections get.
         Item {
           id: centerSection
-          anchors.centerIn: parent
+          anchors.horizontalCenter: parent.horizontalCenter
+          anchors.verticalCenter: parent.verticalCenter
           height: parent.height
-          width: Math.max(0, parent.width - 2 * Math.max(leftSection.width, rightSection.width) - 32)
+          width: clockRow.implicitWidth
 
           Row {
+            id: clockRow
             anchors.centerIn: parent
             spacing: 8
 
@@ -568,51 +584,21 @@ Scope {
           }
         }
 
-        // Right section: Time + System Info + System Tray
-        Row {
-          id: rightSection
+        // Right section: Time + System Info + System Tray.
+        // Clipped and capped at 40% of the bar for the same reason.
+        Item {
+          id: rightArea
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
-          spacing: 8
+          height: parent.height
+          width: Math.min(rightSection.implicitWidth, parent.width * 0.40)
+          clip: true
 
-          // Time
-          Rectangle {
-            height: 24
-            width: timeDate.width + 16
-            radius: 12
-            color: root.theme.bgSurface
-
-            Row {
-              id: timeDate
-              anchors.centerIn: parent
-              spacing: 8
-
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "󰥔"
-                color: root.theme.accentPrimary
-                font.pixelSize: 16
-                font.family: root.font
-              }
-
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Time.timeString
-                color: root.theme.textPrimary
-                font.pixelSize: 13
-                font.family: root.font
-              }
-
-              // Text {
-              //   anchors.verticalCenter: parent.verticalCenter
-              //   text: Time.dateString
-              //   color: root.theme.textSecondary
-              //   font.pixelSize: 13
-              //   font.family: root.font
-              // }
-            }
-          }
-
+          Row {
+            id: rightSection
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
 
           // Volume
           Rectangle {
@@ -828,12 +814,13 @@ Scope {
               }
             }
 
-            // Battery
+            // Battery (hidden on machines without one)
             Rectangle {
               height: 24
               width: battContent.width + 12
               radius: 12
               color: root.theme.bgSurface
+              visible: SystemInfo.batteryPresent
               Accessible.role: Accessible.StaticText
               Accessible.name: "Battery: " + SystemInfo.batteryLevel
 
@@ -957,6 +944,7 @@ Scope {
               }
             }
           }
+        }
         }
       }
 

@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.wallpaper
 
 /*
  * Theme engine.
@@ -24,43 +25,54 @@ Singleton {
     // Paths
     // ------------------------------------------------------------------
 
-    readonly property string configDir: Quickshell.env("HOME") + "/.config/quickshell"
+    readonly property string home: Quickshell.env("HOME")
+
+    // The shell's own directory. Using it (instead of a hardcoded
+    // ~/.config/quickshell) means the very same config can be staged
+    // somewhere else and run from there.
+    readonly property string configDir: Quickshell.env("QS_CONFIG_DIR") || Quickshell.shellDir
     readonly property string presetsPath: configDir + "/presets.json"
-    readonly property string statePath: (Quickshell.env("XDG_STATE_HOME")
-        || Quickshell.env("HOME") + "/.local/state") + "/quickshell/theme.json"
+    readonly property string wallpaperConfPath: configDir + "/wallpaper.conf"
+    readonly property string stateDir: Quickshell.env("QS_STATE_DIR")
+        || (Quickshell.env("XDG_STATE_HOME") || home + "/.local/state") + "/quickshell"
+    readonly property string statePath: stateDir + "/theme.json"
     readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME")
-        || Quickshell.env("HOME") + "/.cache") + "/quickshell"
+        || home + "/.cache") + "/quickshell"
 
     // ------------------------------------------------------------------
     // Semantic vocabulary (43pr's default.toml, trimmed to what is used)
+    //
+    // The base palette is Tokyo Night: it is what the shell falls back to
+    // when there is no preset and no state file, so the bar is never a
+    // black-and-white box.
     // ------------------------------------------------------------------
 
     readonly property var defaultPalette: ({
-        "bg":           "#000000",
-        "bg_panel":     "#050505",
-        "bg_card":      "#0d0d0d",
-        "bg_track":     "#161616",
-        "bg_hover":     "#242832",
-        "fg":           "#ffffff",
-        "fg_soft":      "#e6eaf2",
-        "fg_dim":       "#c2c2c2",
-        "fg_muted":     "#8b93a7",
-        "fg_faint":     "#4a4a4a",
-        "fg_dark":      "#6f6f6f",
-        "accent":       "#ffffff",
-        "accent2":      "#7aa2f7",
-        "highlight":    "#7aa2f7",
-        "border":       "#151515",
-        "border_strong":"#ffffff",
-        "border_accent":"#2a2a2a",
-        "danger":       "#ff003c",
-        "urgent":       "#f7768e",
-        "ok":           "#00ff9c",
-        "cursor":       "#cccccc",
-        "cursor_text":  "#111111",
-        "selection_bg": "#fffacd",
-        "selection_fg": "#000000",
-        "url":          "#0087bd"
+        "bg":           "#16161e",
+        "bg_panel":     "#1a1b26",
+        "bg_card":      "#1f2335",
+        "bg_track":     "#24283b",
+        "bg_hover":     "#292e42",
+        "fg":           "#c0caf5",
+        "fg_soft":      "#a9b1d6",
+        "fg_dim":       "#9aa5ce",
+        "fg_muted":     "#7982a9",
+        "fg_faint":     "#565f89",
+        "fg_dark":      "#414868",
+        "accent":       "#7aa2f7",
+        "accent2":      "#7dcfff",
+        "highlight":    "#7dcfff",
+        "border":       "#292e42",
+        "border_strong":"#7aa2f7",
+        "border_accent":"#3b4261",
+        "danger":       "#f7768e",
+        "urgent":       "#ff7a93",
+        "ok":           "#9ece6a",
+        "cursor":       "#c0caf5",
+        "cursor_text":  "#16161e",
+        "selection_bg": "#33467c",
+        "selection_fg": "#c0caf5",
+        "url":          "#73daca"
     })
 
     // ------------------------------------------------------------------
@@ -83,24 +95,25 @@ Singleton {
     // Consumer-facing palette (kept API-compatible with the old theme object)
     // ------------------------------------------------------------------
 
-    readonly property color bgBase:       palette.bg || "#000000"
-    readonly property color bgSurface:    palette.bg_panel || "#050505"
-    readonly property color bgSelected:   palette.bg_card || "#0d0d0d"
-    readonly property color bgTrack:      palette.bg_track || "#161616"
-    readonly property color bgHover:      palette.bg_hover || "#242832"
-    readonly property color bgBorder:     palette.border || "#151515"
+    readonly property color bgBase:       palette.bg || "#16161e"
+    readonly property color bgSurface:    palette.bg_panel || "#1a1b26"
+    readonly property color bgSelected:   palette.bg_card || "#1f2335"
+    readonly property color bgCard:       palette.bg_card || "#1f2335"
+    readonly property color bgTrack:      palette.bg_track || "#24283b"
+    readonly property color bgHover:      palette.bg_hover || "#292e42"
+    readonly property color bgBorder:     palette.border || "#292e42"
     readonly property color bgOverlay:    "#88000000"
 
-    readonly property color textPrimary:  palette.fg || "#ffffff"
-    readonly property color textSecondary:palette.fg_soft || "#e6eaf2"
-    readonly property color textMuted:    palette.fg_muted || "#8b93a7"
-    readonly property color textFaint:    palette.fg_faint || "#4a4a4a"
+    readonly property color textPrimary:  palette.fg || "#c0caf5"
+    readonly property color textSecondary:palette.fg_soft || "#a9b1d6"
+    readonly property color textMuted:    palette.fg_muted || "#7982a9"
+    readonly property color textFaint:    palette.fg_faint || "#565f89"
 
-    readonly property color accentPrimary: palette.accent || "#ffffff"
-    readonly property color accentCyan:    palette.accent2 || "#7aa2f7"
-    readonly property color accentGreen:   palette.ok || "#00ff9c"
-    readonly property color accentOrange:  palette.urgent || "#f7768e"
-    readonly property color accentRed:     palette.danger || "#ff003c"
+    readonly property color accentPrimary: palette.accent || "#7aa2f7"
+    readonly property color accentCyan:    palette.accent2 || "#7dcfff"
+    readonly property color accentGreen:   palette.ok || "#9ece6a"
+    readonly property color accentOrange:  palette.urgent || "#ff7a93"
+    readonly property color accentRed:     palette.danger || "#f7768e"
 
     readonly property color urgencyLow:      textMuted
     readonly property color urgencyNormal:   accentPrimary
@@ -447,6 +460,10 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
+        onLoadFailed: error => {
+            if (error === FileViewError.FileNotFound)
+                root.lastError = "presets.json not found at " + root.presetsPath;
+        }
     }
 
     // Engine state (mode / preset / wallpaper / palette). Written with
@@ -458,12 +475,19 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
+        onLoadFailed: error => {
+            if (error === FileViewError.FileNotFound) {
+                // no state yet: start from the default preset
+                root.ready = true;
+                root.applyPreset(root.presetName);
+            }
+        }
     }
 
     // The wallpaper picker writes wallpaper.conf; the engine follows it.
     FileView {
         id: wallpaperView
-        path: root.configDir + "/wallpaper.conf"
+        path: root.wallpaperConfPath
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -486,6 +510,18 @@ Singleton {
         if (!root.ready) return;            // the engine state is authoritative
         if (root.wallpaperFile !== "" && root.wallpaperFile !== root.wallpaper)
             root.setWallpaper(root.wallpaperFile, root.kindOf(root.wallpaperFile));
+    }
+
+    // The wallpaper picker tells us directly when a wallpaper is applied.
+    // A file watcher alone is not enough: a watcher cannot be attached to a
+    // file that does not exist yet, and the mtime based fallback would need
+    // a poll.
+    Connections {
+        target: WallpaperService
+        function onWallpaperChanged(path) {
+            if (!path || path === root.wallpaper) return;
+            root.setWallpaper(path, root.kindOf(path));
+        }
     }
 
     Component.onCompleted: root.loadState()

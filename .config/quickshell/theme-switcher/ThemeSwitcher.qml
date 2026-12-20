@@ -30,6 +30,11 @@ Scope {
                 root.theme.previewIndex = -1;
             }
         }
+
+        // The engine API, exposed so themes can be driven from a script.
+        function setMode(mode: string): void { root.theme.setMode(mode); }
+        function setTheme(index: int): void { root.theme.setTheme(index); }
+        function regenerate(): void { root.theme.generateFromWallpaper(root.theme.wallpaper); }
     }
 
     property int selectedIndex: 0
@@ -72,17 +77,13 @@ Scope {
             right: true
         }
 
-        // Dark overlay backdrop
+        // Click outside closes the picker. There is no dim overlay: the
+        // desktop stays fully visible behind the picker.
         MouseArea {
             anchors.fill: parent
             onClicked: {
                 root.theme.previewIndex = -1;
                 themePanel.visible = false;
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                color: root.theme.bgOverlay
             }
         }
 

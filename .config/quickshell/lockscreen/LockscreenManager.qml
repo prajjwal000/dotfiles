@@ -21,35 +21,51 @@ Scope {
       if (LockscreenService.themes.length === 0) LockscreenService.rescan();
       picker.open();
     }
+
+    // Use a lockscreen theme as the SDDM greeter theme as well. This needs
+    // root, so it asks for a password (once).
+    function greeter(name: string): void {
+      LockscreenService.applyGreeter(name);
+    }
+
+    // Apply a theme by name, without going through the picker.
+    function apply(name: string): void {
+      LockscreenService.setTheme(name);
+    }
+
+    // Apply the theme that is currently in the middle of the picker.
+    function pick(): void {
+      picker.activateCurrent();
+    }
   }
 
-  // qylock themes, with their animated preview from the qylock Assets folder
+  // qylock themes, with their animated preview from the qylock Assets folder.
+  // Only real GIFs are animated; everything else falls back to a still.
   property var pickerModel: {
     const list = [];
     const names = LockscreenService.themes;
     for (let i = 0; i < names.length; i++) {
       const name = names[i];
+      const gif = LockscreenService.gifFor(name);
+      const still = LockscreenService.stillFor(name);
       list.push({
-        "path": LockscreenService.getPreviewPath(name),
+        "path": gif !== "" ? gif : still,
         "label": name,
         "sublabel": name === LockscreenService.currentTheme ? "active" : "",
-        "animated": true,
+        "animated": gif !== "",
         "themeName": name
       });
     }
     return list;
   }
 
-  TilePicker {
+  Carousel {
     id: picker
     theme: root.theme
     font: root.font
     title: "LOCKSCREEN THEMES"
     hint: "qylock themes"
     model: root.pickerModel
-    columns: 3
-    tileWidth: 320
-    tileHeight: 200
 
     onSelected: item => {
       if (item && item.themeName)

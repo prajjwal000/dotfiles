@@ -4,12 +4,38 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
+/*
+ * Wallpaper discovery and application.
+ *
+ * The chosen wallpaper is stored in <config dir>/wallpaper.conf. The theme
+ * engine watches that file, so a wallpaper change regenerates the palette
+ * without the two modules having to know about each other.
+ *
+ * Wallpapers are grouped by the sub folders of ~/Pictures/Wallpapers; the
+ * empty category is the root folder itself.
+ */
+
 Singleton {
   id: root
 
   property list<string> wallpapers: []
+  property list<string> categories: []
+  property string category: ""
   property string currentWallpaper: ""
   property string backend: "awww"
+
+  // Emitted whenever a wallpaper is applied, so the theme engine can
+  // regenerate the palette without watching a file.
+  signal wallpaperChanged(string path)
+
+  readonly property string home: Quickshell.env("HOME")
+
+  // The shell's own directory (works both from ~/.config/quickshell and from
+  // a staging copy somewhere else).
+  readonly property string configDir: Quickshell.env("QS_CONFIG_DIR") || Quickshell.shellDir
+  readonly property string wallpaperConf: configDir + "/wallpaper.conf"
+
+  readonly property string wallpaperRoot: home + "/Pictures/Wallpapers"
 
   readonly property string videoExts: ".mp4 .mkv .webm .mov"
 
@@ -18,27 +44,63 @@ Singleton {
     return videoExts.split(" ").some(ext => p.endsWith(ext));
   }
 
-  // Scan wallpaper directories
+  function dirFor(category) {
+    return root.category === "" ? root.wallpaperRoot : root.wallpaperRoot + "/" + root.category;
+  }
+
+  // ------------------------------------------------------------------
+  // Scanning
+  // ------------------------------------------------------------------
+
+  // the sub folders
+  Process {
+    id: dirScanner
+    command: ["sh", "-c",
+      "find \"" + root.wallpaperRoot + "\" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sed 's|.*/||' | sort"
+    ]
+    running: false
+    stdout: SplitParser {
+      onRead: data => {
+        const name = data.trim();
+        if (name === "" || root.categories.includes(name)) return;
+        root.categories = [...root.categories, name];
+      }
+    }
+    onExited: {
+      // "" (the root folder) always comes first
+      if (!root.categories.includes("")) {
+        root.categories = ["", ...root.categories];
+      }
+    }
+  }
+
+  // the files of the selected category
   Process {
     id: scanner
     command: ["sh", "-c",
-      "find ~/Pictures/Wallpapers -maxdepth 3 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.mp4' -o -iname '*.mkv' -o -iname '*.webm' -o -iname '*.mov' \\) 2>/dev/null | sort -u | head -200"
+      "find \"" + root.dirFor(root.category) + "\" -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.mp4' -o -iname '*.mkv' -o -iname '*.webm' -o -iname '*.mov' \\) 2>/dev/null | sort -u | head -300"
     ]
     running: false
     stdout: SplitParser {
       onRead: data => {
         const path = data.trim();
-        if (path !== "") {
-          root.wallpapers = [...root.wallpapers, path];
-        }
+        if (path !== "") scanned.push(path);
       }
     }
+    onExited: {
+      // assign once, so the picker model is not rebuilt on every line
+      root.wallpapers = scanned;
+      scanned = [];
+    }
   }
+
+  property var scanned: []
 
   // Load saved wallpaper path
   FileView {
     id: configFile
-    path: Quickshell.env("HOME") + "/.config/quickshell/wallpaper.conf"
+    path: root.wallpaperConf
+    printErrors: false
     onTextChanged: {
       const saved = configFile.text().trim();
       if (saved !== "") root.currentWallpaper = saved;
@@ -46,13 +108,38 @@ Singleton {
   }
 
   Component.onCompleted: {
+    ensureConf.running = true;
+    dirScanner.running = true;
     scanner.running = true;
   }
 
+  // wallpaper.conf has to exist before anything tries to watch it.
+  Process {
+    id: ensureConf
+    command: ["sh", "-c",
+      "mkdir -p \"$(dirname \"$1\")\" && touch \"$1\"", "sh", root.wallpaperConf]
+    running: false
+  }
+
   function rescan() {
+    scanned = [];
     wallpapers = [];
+    categories = [];
+    dirScanner.running = true;
     scanner.running = true;
   }
+
+  function setCategory(name) {
+    if (name === root.category) return;
+    root.category = name;
+    root.scanned = [];
+    root.wallpapers = [];
+    scanner.running = true;
+  }
+
+  // ------------------------------------------------------------------
+  // Applying a wallpaper
+  // ------------------------------------------------------------------
 
   function setWallpaper(path) {
     currentWallpaper = path;
@@ -71,11 +158,14 @@ Singleton {
     setProcess.running = true;
 
     // Save to config
-    saveProcess.command = ["sh", "-c", 'printf "%s" "$1" > "$HOME/.config/quickshell/wallpaper.conf"', "sh", path];
+    saveProcess.command = ["sh", "-c",
+      "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"",
+      "sh", root.wallpaperConf, path];
     saveProcess.running = true;
 
     // The theme engine watches wallpaper.conf, so it picks the new wallpaper
     // up on its own (no cross-module import needed).
+    root.wallpaperChanged(path);
   }
 
   Process {

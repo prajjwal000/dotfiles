@@ -11,11 +11,12 @@ Singleton {
   property string memoryUsage: "0%"
   property string networkInfo: "Disconnected"
   property string networkType: "disconnected"
+  property bool batteryPresent: false
   property int batteryLevelRaw: 0
-  property string batteryLevel: "0%"
+  property string batteryLevel: "--"
   property string batteryIcon: "󰂎"
   property bool batteryCharging: false
-  property string temperature: "0°C"
+  property string temperature: "N/A"
 
   // CPU Usage
   Process {
@@ -43,36 +44,49 @@ Singleton {
     }
   }
 
-  // Network Info (ethernet takes priority over wifi)
+  // Network Info (ethernet takes priority over wifi).
+  // The SSID is everything after the first colon, so SSIDs that contain
+  // spaces or colons survive.
   Process {
     id: netProc
-    command: ["sh", "-c", "eth=$(nmcli -t -f type,state dev 2>/dev/null | grep '^ethernet:connected'); if [ -n \"$eth\" ]; then echo 'ethernet:Ethernet'; else wifi=$(nmcli -t -f active,ssid dev wifi 2>/dev/null | grep '^yes' | cut -d: -f2); if [ -n \"$wifi\" ]; then echo \"wifi:$wifi\"; else echo 'disconnected:'; fi; fi"]
+    command: ["sh", "-c", "eth=$(nmcli -t -f type,state dev 2>/dev/null | grep '^ethernet:connected' | head -1); if [ -n \"$eth\" ]; then echo 'ethernet:Ethernet'; else wifi=$(nmcli -t -f active,ssid dev wifi 2>/dev/null | grep -m1 '^yes:' | sed 's/^yes://'); if [ -n \"$wifi\" ]; then printf 'wifi:%s' \"$wifi\"; else echo 'disconnected:'; fi; fi"]
     running: true
 
     stdout: StdioCollector {
       onStreamFinished: {
         const result = text.trim()
         const colonIdx = result.indexOf(':')
-        const type = result.substring(0, colonIdx)
-        const info = result.substring(colonIdx + 1)
+        const type = colonIdx >= 0 ? result.substring(0, colonIdx) : "disconnected"
+        const info = colonIdx >= 0 ? result.substring(colonIdx + 1) : ""
         root.networkType = type
         root.networkInfo = info || "Disconnected"
       }
     }
   }
 
-  // Battery
+  // Battery. A machine without one reports "absent", so the bar hides the
+  // pill instead of showing a bogus 0%.
   Process {
     id: batteryProc
-    command: ["sh", "-c", "printf '%s\\n%s' \"$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null || echo '99')\" \"$(cat /sys/class/power_supply/BAT*/status 2>/dev/null || echo 'Discharging')\""]
+    command: ["sh", "-c", "f=$(ls /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -1); if [ -z \"$f\" ]; then echo 'absent'; else printf '%s|%s' \"$(cat \"$f\")\" \"$(cat \"${f%capacity}status\" 2>/dev/null || echo Discharging)\"; fi"]
     running: true
 
     stdout: StdioCollector {
       onStreamFinished: {
-        const lines = text.trim().split("\n")
-        const level = parseInt(lines[0]) || 0
-        const status = (lines[1] || "Discharging").trim()
+        const out = text.trim()
+        if (out === "absent" || out === "") {
+          root.batteryPresent = false
+          root.batteryLevelRaw = 0
+          root.batteryLevel = "--"
+          root.batteryCharging = false
+          return
+        }
 
+        const parts = out.split("|")
+        const level = parseInt(parts[0]) || 0
+        const status = (parts[1] || "Discharging").trim()
+
+        root.batteryPresent = true
         root.batteryLevelRaw = level
         root.batteryLevel = level + "%"
         root.batteryCharging = status === "Charging"

@@ -28,7 +28,7 @@ The bootstrap run:
 | --- | --- |
 | packages | hyprland, quickshell, ghostty, sddm, matugen, awww, mpvpaper, ffmpeg, cliphist, wl-clipboard, fonts, build tools |
 | files | `/etc/sddm.conf.d/theme.conf` (SDDM greeter theme) |
-| services | enables `sddm.service` at boot (never starts it during setup) |
+| services | enables `sddm.service` at boot (never starts it during setup), starts `NetworkManager` |
 | repos | clones `Darkkal44/qylock` → lockscreen themes + SDDM theme |
 | dotfiles | copies `nvim`, `quickshell`, `hypr`, `ghostty`, `fish`, `Pictures/Wallpapers` into place |
 | task | wires the qylock lockscreen themes and the SDDM theme |
@@ -39,6 +39,11 @@ Re-run it any time:
 mise bootstrap --only dotfiles --yes    # refresh the user configs
 mise bootstrap --update --yes           # refresh packages + repos too
 ```
+
+> **The greeter theme is applied by the `files` step**, so `--only dotfiles`
+> does not touch it. Run `mise bootstrap files apply --yes` (or a full
+> `mise bootstrap`) once after changing `sddm/theme.conf`, then log out to
+> pick the theme up — SDDM only reads its configuration when it starts.
 
 ## Layout
 
@@ -85,7 +90,7 @@ back the way you left it after a reboot.
 | Bind | Action |
 | --- | --- |
 | `Super + D` | launcher (apps / clipboard / opacity / calculator) |
-| `Super + W` | wallpaper picker (tiled, videos become live wallpapers) |
+| `Super + W` | wallpaper picker (3D carousel, videos become live wallpapers) |
 | `Super + T` | theme picker (wallpaper-generated or a preset) |
 | `Super + L` | lockscreen theme picker (qylock themes) |
 | `Super + Alt + L` | lock the screen |
@@ -93,6 +98,57 @@ back the way you left it after a reboot.
 
 Right-click the network icon in the bar to pick a Wi-Fi network; left-click
 toggles the Wi-Fi radio.
+
+### The wallpaper / lockscreen picker
+
+`quickshell/components/Carousel.qml` is a port of 43pr's wallpaper picker: a
+horizontal strip of tiles in 3D perspective. The tile in the middle of the
+screen is the biggest one, the tiles next to it tilt away from the viewer,
+shrink with a falloff curve and fade towards the edges. The strip loops
+forever, so there is never an end. The wallpaper folders show up as a category
+rail at the bottom.
+
+Nothing is decoded while the picker is closed: the model is empty, so not a
+single tile exists until it is opened.
+
+### IPC
+
+```bash
+qs ipc call theme toggle                 # the theme picker
+qs ipc call theme setMode wallpaper      # palette from the wallpaper (matugen)
+qs ipc call theme setMode preset         # palette from a preset
+qs ipc call theme setTheme 3             # the 4th preset
+qs ipc call theme regenerate             # rebuild the palette from the wallpaper
+
+qs ipc call wallpaper toggle             # the wallpaper carousel
+qs ipc call wallpaper pick               # apply the wallpaper in the middle
+qs ipc call wallpaper apply /path/to.jpg # apply a wallpaper directly
+qs ipc call wallpaper setCategory gruvbox
+
+qs ipc call lockscreen toggle            # the lockscreen carousel
+qs ipc call lockscreen pick              # apply the theme in the middle
+qs ipc call lockscreen apply clockwork/orbital
+qs ipc call lockscreen greeter pixel-night-city   # also use it as the SDDM theme
+
+qs ipc call bar toggle
+qs ipc call bar toggleStyle              # pill <-> strip
+qs ipc call bar setStyle strip
+```
+
+Picking a lockscreen theme does **not** change the SDDM greeter: that needs
+root, so it would ask for a password on every pick. The greeter theme is
+pinned by the bootstrap (`sddm/theme.conf`); `lockscreen greeter <name>`
+changes it explicitly, and asks once.
+
+### Testing a staged copy
+
+`qs ipc` talks to the instance whose config path is `~/.config/quickshell`, so
+a copy that lives somewhere else needs `QS_CONFIG_PATH`:
+
+```bash
+QS_CONFIG_PATH=/tmp/opencode/quickshell qs ipc call wallpaper toggle
+hyprctl eval "hl.env('QS_CONFIG_PATH', '/tmp/opencode/quickshell')"   # for the keybinds
+```
 
 ### Bar style
 

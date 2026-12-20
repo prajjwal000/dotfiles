@@ -22,6 +22,11 @@ Scope {
     // the engine theme, handed over by shell.qml (AppLauncher { theme: ts.theme })
     property var theme: DefaultTheme {}
 
+    // The shell's own directory: the launcher state lives next to the
+    // config, so a staged copy keeps its own state.
+    readonly property string configDir: Quickshell.env("QS_CONFIG_DIR") || Quickshell.shellDir
+    readonly property string stateDir: configDir + "/state"
+
     Component.onCompleted: {
         LauncherTheme.source = root.theme;
         mkdirStateDir.running = true;
@@ -30,7 +35,7 @@ Scope {
     Process {
         id: mkdirStateDir
         running: false
-        command: ["sh", "-c", "mkdir -p \"$HOME/.config/quickshell/state\""]
+        command: ["sh", "-c", "mkdir -p \"$1\"", "sh", root.stateDir]
     }
 
     // Keep in sync with `defaults` in AppLauncherPage.qml
@@ -55,7 +60,7 @@ Scope {
     readonly property var config: cfg
 
     FileView {
-        id: cfgFile; path: Quickshell.env("HOME") + "/.config/quickshell/state/launcher-state.json"; printErrors: false
+        id: cfgFile; path: root.stateDir + "/launcher-state.json"; printErrors: false
         watchChanges: true; onFileChanged: reload()
         onLoadFailed: error => { if (error === FileViewError.FileNotFound) writeAdapter(); }
         adapter: JsonAdapter {
@@ -384,7 +389,7 @@ Scope {
     property var calcHist: []
     FileView {
         id: calcHistFile
-        path: Quickshell.env("HOME") + "/.config/quickshell/state/launcher-calc-history.json"; printErrors: false
+        path: root.stateDir + "/launcher-calc-history.json"; printErrors: false
         onLoaded: { try { const j = JSON.parse(text()); if (Array.isArray(j)) root.calcHist = j; } catch (e) {} }
     }
     function saveCalc(p) {
@@ -448,14 +453,14 @@ Scope {
     property var history: ({})
     FileView {
         id: histFile
-        path: Quickshell.env("HOME") + "/.config/quickshell/state/launcher-history.json"; printErrors: false
+        path: root.stateDir + "/launcher-history.json"; printErrors: false
         onLoaded: { try { root.history = JSON.parse(text()); } catch (e) {} }
     }
     // how many times each app was opened (id -> count)
     property var counts: ({})
     FileView {
         id: countsFile
-        path: Quickshell.env("HOME") + "/.config/quickshell/state/launcher-counts.json"; printErrors: false
+        path: root.stateDir + "/launcher-counts.json"; printErrors: false
         onLoaded: { try { root.counts = JSON.parse(text()); } catch (e) {} }
     }
     property var clipItems: []
@@ -493,7 +498,7 @@ Scope {
 
     property real curAlpha: -1
     FileView {
-        path: Quickshell.env("HOME") + "/.config/quickshell/state/hub.json"; printErrors: false
+        path: root.stateDir + "/hub.json"; printErrors: false
         watchChanges: true; onFileChanged: reload()
         onLoaded: {
             try { const a = JSON.parse(text()).bgAlpha; if (typeof a === "number") root.curAlpha = a; }
@@ -859,7 +864,7 @@ Scope {
                                         anchors.fill: parent; source: iconImg
                                         visible: row.iconKind && cfg.iconColor === "accent"
                                         colorization: 1.0
-                                        colorizationColor: IconTune.color("tasks", row.selected ? "taskActive" : "normal")
+                                        colorizationColor: LauncherTheme.accent
                                         opacity: row.selected ? 1 : 0.5
                                     }
                                     Text {

@@ -21,9 +21,24 @@ Scope {
       if (WallpaperService.wallpapers.length === 0) WallpaperService.rescan();
       picker.open();
     }
+
+    // Apply a wallpaper without going through the picker.
+    function apply(path: string): void {
+      if (path !== "") WallpaperService.setWallpaper(path);
+    }
+
+    // Switch to another wallpaper folder ("" is the root folder).
+    function setCategory(name: string): void {
+      WallpaperService.setCategory(name);
+    }
+
+    // Apply the wallpaper that is currently in the middle of the picker.
+    function pick(): void {
+      picker.activateCurrent();
+    }
   }
 
-  // Model for the tiled picker. Videos have no still image, so they are shown
+  // Model for the carousel. Videos have no still image, so they are shown
   // as a labelled tile and played with mpvpaper when picked.
   property var pickerModel: {
     const list = [];
@@ -33,7 +48,7 @@ Scope {
       const name = p.split("/").pop();
       const isVideo = /\.(mp4|mkv|webm|mov)$/i.test(p);
       list.push({
-        "path": isVideo ? "" : p,
+        "path": p,
         "label": name,
         "sublabel": isVideo ? "video wallpaper" : "",
         "videoPath": p,
@@ -43,16 +58,17 @@ Scope {
     return list;
   }
 
-  TilePicker {
+  Carousel {
     id: picker
     theme: root.theme
     font: root.font
     title: "WALLPAPERS"
     hint: "videos play as live wallpapers"
     model: root.pickerModel
-    columns: 4
-    tileWidth: 240
-    tileHeight: 150
+    categories: WallpaperService.categories
+    category: WallpaperService.category
+
+    onCategoryPicked: name => WallpaperService.setCategory(name)
 
     onSelected: item => {
       if (item && item.videoPath)

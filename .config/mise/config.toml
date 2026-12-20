@@ -14,6 +14,7 @@
 # desktop
 "pacman:hyprland" = "latest"                # >= 0.57 (the hl.* Lua config API)
 "pacman:hyprpolkitagent" = "latest"
+"pacman:hyprpm" = "latest"
 "pacman:quickshell" = "latest"
 "pacman:ghostty" = "latest"
 "pacman:sddm" = "latest"
@@ -93,6 +94,12 @@ mode = "0644"
 state = "unchanged"
 enabled = true
 
+# NetworkManager owns the connection; the bar reads it with nmcli. Without it
+# the network pill always shows "Disconnected".
+[bootstrap.services.networkmanager]
+state = "started"
+enabled = true
+
 # ---------------------------------------------------------------------------
 # Dotfiles
 # ---------------------------------------------------------------------------
@@ -133,9 +140,7 @@ if [ -d "$QL/themes/pixel-night-city" ] && [ ! -e "$HOME/.local/share/sddm/theme
 fi
 
 # Hyprland plugin: scroll overview (hyprpm).
-if ! hyprpm list 2>/dev/null | grep -q "hyprland-scroll-overview"; then
-    hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git || true
-fi
+hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git || true
 hyprpm enable scrolloverview 2>/dev/null || true
 hyprpm update 2>/dev/null || true
 """
