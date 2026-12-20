@@ -152,7 +152,29 @@ hyprctl eval "hl.env('QS_CONFIG_PATH', '/tmp/opencode/quickshell')"   # for the 
 
 ### Bar style
 
+Two styles are available:
+
+| Style | Look |
+| --- | --- |
+| `pill` | a rounded bar that floats above the content (the default) |
+| `43pr` | 43pr's default "strip": the band runs along the screen edge and its ends flare into the screen corners |
+
 ```bash
-qs ipc call bar toggleStyle     # pill <-> strip
-qs ipc call bar setStyle strip  # explicit
+qs ipc call bar toggleStyle     # pill <-> 43pr
+qs ipc call bar setStyle 43pr   # explicit
 ```
+
+The style and its look live in `~/.config/quickshell/bar-state.json`:
+
+```json
+{
+  "style": "43pr",
+  "bgOpacity": 0.45,
+  "border": true,
+  "borderOpacity": 0.3,
+  "flare": 14,
+  "radius": 11
+}
+```
+
+Edit the file and the bar picks the change up on its own.

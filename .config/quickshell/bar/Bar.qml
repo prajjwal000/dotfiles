@@ -20,13 +20,42 @@ Scope {
   property var wifiNetworks: []
   property bool wifiRadioOn: true
 
-  // ---- bar style: "pill" (default) or "strip" ----
+  // ---- bar style -----------------------------------------------------
+  // "pill"  : a rounded bar that floats above the content (the default here)
+  // "43pr"  : 43pr's default "strip": the band runs along the screen edge and
+  //           its ends flare into the screen corners
+  //
+  // The style is read from bar-state.json and can be changed at runtime with
+  // `qs ipc call bar setStyle 43pr`.
   property string style: "pill"
-  readonly property bool strip: style === "strip"
+  readonly property bool strip43: style === "43pr"
+
+  // 43pr strip look
+  property real barBgOpacity: 0.45
+  property bool barBorder: true
+  property real barBorderOpacity: 0.3
+  property real barFlare: 14      // the scoop at the screen corners
+  property real barRadius: 11     // the rounded bottom corners
+
+  readonly property var styleNames: ["pill", "43pr"]
 
   function setStyle(newStyle) {
-    root.style = newStyle === "strip" ? "strip" : "pill";
-    barStateFile.setText(JSON.stringify({ style: root.style }));
+    // "strip" was the old name of the 43pr style
+    let s = newStyle;
+    if (s === "strip") s = "43pr";
+    root.style = root.styleNames.indexOf(s) >= 0 ? s : "pill";
+    barStateFile.setText(JSON.stringify(root.barConfig()));
+  }
+
+  function barConfig() {
+    return {
+      "style": root.style,
+      "bgOpacity": root.barBgOpacity,
+      "border": root.barBorder,
+      "borderOpacity": root.barBorderOpacity,
+      "flare": root.barFlare,
+      "radius": root.barRadius
+    };
   }
 
   FileView {
@@ -49,7 +78,17 @@ Scope {
   }
 
   onBarStateChanged: {
-    if (root.barState && root.barState.style) root.style = root.barState.style;
+    const s = root.barState;
+    if (!s) return;
+    if (s.style) {
+      const name = s.style === "strip" ? "43pr" : s.style;
+      if (root.styleNames.indexOf(name) >= 0) root.style = name;
+    }
+    if (typeof s.bgOpacity === "number") root.barBgOpacity = s.bgOpacity;
+    if (typeof s.border === "boolean") root.barBorder = s.border;
+    if (typeof s.borderOpacity === "number") root.barBorderOpacity = s.borderOpacity;
+    if (typeof s.flare === "number") root.barFlare = s.flare;
+    if (typeof s.radius === "number") root.barRadius = s.radius;
   }
 
   function toggleWifiRadio() {
@@ -290,7 +329,7 @@ Scope {
     target: "bar"
     function toggle(): void { root.barVisible = !root.barVisible; }
     function setStyle(value: string): void { root.setStyle(value); }
-    function toggleStyle(): void { root.setStyle(root.strip ? "pill" : "strip"); }
+    function toggleStyle(): void { root.setStyle(root.strip43 ? "pill" : "43pr"); }
     function networkMenu(): void { root.netMenuOpen = !root.netMenuOpen; }
   }
 
@@ -359,30 +398,66 @@ Scope {
       }
 
       implicitHeight: 32
-      color: root.strip ? "transparent" : root.theme.bgBase
+      color: root.strip43 ? "transparent" : root.theme.bgBase
 
-      // "strip" style: one continuous band with angled ends
+      // "43pr" style: 43pr's default "strip".
+      //
+      // The band runs along the screen edge. At each end it is cut by a
+      // flare (a big quarter circle) so the bar tucks into the screen
+      // corner, and the bottom corners are rounded off with a smaller
+      // radius. That is 43pr's "tab" corner.
       Shape {
         id: stripShape
         anchors.fill: parent
-        visible: root.strip
+        visible: root.strip43
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
-          fillColor: root.theme.bgBase
-          strokeColor: root.theme.bgBorder
-          strokeWidth: 1
+          fillColor: Qt.rgba(root.theme.bgBase.r, root.theme.bgBase.g, root.theme.bgBase.b,
+                             root.barBgOpacity)
+          strokeColor: root.barBorder
+            ? Qt.rgba(root.theme.bgBorder.r, root.theme.bgBorder.g, root.theme.bgBorder.b,
+                      root.barBorderOpacity)
+            : "transparent"
+          strokeWidth: root.barBorder ? 1 : 0
           capStyle: ShapePath.FlatCap
           joinStyle: ShapePath.RoundJoin
 
-          // a full-width band with angled ends
           PathSvg {
             path: {
               const w = Math.max(1, stripShape.width);
               const h = Math.max(1, stripShape.height);
-              const s = Math.min(14, w / 10);
-              return "M " + s + " 0 L " + (w - s) + " 0 L " + w + " " + s
-                   + " L " + w + " " + h + " L 0 " + h + " L 0 " + s + " Z";
+
+              // 1px inset so the anti-aliased border fringe is not clipped
+              const k = 1;
+              const b = h - k;
+              const depth = b - k;
+
+              // flare + radius have to fit into the depth of the band
+              let f = Math.max(0, Math.min(root.barFlare, depth / 2, w / 4));
+              let r = Math.max(0, Math.min(root.barRadius, (depth - f) / 2, (w - 2 * f) / 2));
+              if (f + r > depth) {
+                const s = depth / (f + r);
+                f *= s;
+                r *= s;
+              }
+
+              // quarter circles as cubics (circle -> bezier constant)
+              const c = 0.5523;
+
+              return "M 0 " + k
+                // top left flare
+                + " C " + (f * c) + " " + k + " " + f + " " + (k + f - f * c) + " " + f + " " + (k + f)
+                + " L " + f + " " + (b - r)
+                // bottom left radius
+                + " C " + f + " " + (b - r + r * c) + " " + (f + r - r * c) + " " + b + " " + (f + r) + " " + b
+                + " L " + (w - f - r) + " " + b
+                // bottom right radius
+                + " C " + (w - f - r + r * c) + " " + b + " " + (w - f) + " " + (b - r + r * c) + " " + (w - f) + " " + (b - r)
+                + " L " + (w - f) + " " + (k + f)
+                // top right flare
+                + " C " + (w - f) + " " + (k + f - f * c) + " " + (w - f * c) + " " + k + " " + w + " " + k
+                + " Z";
             }
           }
         }
@@ -391,8 +466,9 @@ Scope {
       Item {
         id: barRow
         anchors.fill: parent
-        anchors.leftMargin: 10
-        anchors.rightMargin: 10
+        // the 43pr strip flares into the screen corners: keep the modules clear
+        anchors.leftMargin: root.strip43 ? root.barFlare + 6 : 10
+        anchors.rightMargin: root.strip43 ? root.barFlare + 6 : 10
 
         // Left section: Workspaces + Now Playing.
         // It is clipped and capped at 30% of the bar so it can never grow
