@@ -40,7 +40,11 @@ Scope {
 
   // Model for the carousel. Videos have no still image, so they are shown
   // as a labelled tile and played with mpvpaper when picked.
+  // The thumbnail is used when it exists: the wallpapers are 4K and would
+  // take a moment to decode.
   property var pickerModel: {
+    // thumbsReady is read so the model is rebuilt when the cache is done
+    const ready = WallpaperService.thumbsReady;
     const list = [];
     const paths = WallpaperService.wallpapers;
     for (let i = 0; i < paths.length; i++) {
@@ -49,6 +53,7 @@ Scope {
       const isVideo = /\.(mp4|mkv|webm|mov)$/i.test(p);
       list.push({
         "path": p,
+        "thumb": WallpaperService.thumbFor(p),
         "label": name,
         "sublabel": isVideo ? "video wallpaper" : "",
         "videoPath": p,

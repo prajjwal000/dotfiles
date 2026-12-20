@@ -111,6 +111,12 @@ rail at the bottom.
 Nothing is decoded while the picker is closed: the model is empty, so not a
 single tile exists until it is opened.
 
+The wallpapers are 4K (up to 25 MB), and PNG has to be decompressed completely
+before it can be scaled, so the tiles would show up empty for a moment. The
+picker therefore loads **thumbnails**: ffmpeg scales every wallpaper to 500px
+once into `~/.cache/quickshell/thumbs/` and the picker uses those. The cache
+is built in the background and only when something is missing.
+
 ### IPC
 
 ```bash

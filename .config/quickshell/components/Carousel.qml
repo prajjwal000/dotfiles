@@ -344,6 +344,9 @@ Scope {
 
                     readonly property var item: list.n > 0 ? list.items[index % list.n] : null
                     readonly property string path: item && item.path ? item.path : ""
+                    // the small thumbnail when there is one (4K wallpapers take
+                    // a moment to decode), the original for animated files
+                    readonly property string still: item && item.thumb ? item.thumb : path
                     readonly property bool isGif: path.toLowerCase().endsWith(".gif")
                     readonly property bool isVideo: /\.(mp4|mkv|webm|mov)$/i.test(path)
 
@@ -394,7 +397,7 @@ Scope {
                                 asynchronous: true
                                 cache: false
                                 smooth: true
-                                source: content.path !== "" ? "file://" + content.path : ""
+                                source: content.still !== "" ? "file://" + content.still : ""
                                 sourceSize.width: list.tileLen * root.zoomScale
                                 sourceSize.height: list.tileCross
                             }

@@ -638,6 +638,9 @@ Scope {
               font.pixelSize: 15
               font.family: root.font
               anchors.verticalCenter: parent.verticalCenter
+              // the bar is translucent, so the text carries its own contrast
+              style: Text.Raised
+              styleColor: "#99000000"
             }
 
             Text {
@@ -646,16 +649,20 @@ Scope {
               color: root.theme.textMuted
               font.pixelSize: 11
               font.family: root.font
+              style: Text.Raised
+              styleColor: "#99000000"
             }
 
             Text {
               Accessible.role: Accessible.StaticText
               Accessible.name: "Date: " + text
               text: Time.richDate
-              color: root.theme.textMuted
+              color: root.theme.textSecondary
               font.pixelSize: 12
               font.family: root.font
               anchors.verticalCenter: parent.verticalCenter
+              style: Text.Raised
+              styleColor: "#99000000"
             }
           }
         }
