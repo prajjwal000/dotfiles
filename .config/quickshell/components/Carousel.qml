@@ -63,7 +63,7 @@ Scope {
     property real edgeScale: 0.62      // size of the outermost tiles
     property real edgeSpacing: 80      // how far the outer tiles are pulled in
     property real edgeCurve: 1.0       // curve of the pull-in
-    property real edgeFade: 0.7        // fade towards the edges (0 = off)
+    property real edgeFade: 0          // fade towards the edges (0 = off)
     property real edgeFadeWidth: 0.45
     property real sizeCurve: 2.0       // curve of the size falloff
     property real tiltAngle: -24       // 3D tilt at the edges
@@ -73,7 +73,7 @@ Scope {
     property real parallax: 0.28
     property real shadowOpacity: 0.5
     property real activeOpacity: 1.0
-    property real inactiveOpacity: 0.72
+    property real inactiveOpacity: 1.0
     property int animDuration: 260
 
     // ---- intro animation -------------------------------------------------
