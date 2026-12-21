@@ -123,6 +123,7 @@ qs ipc call wallpaper setCategory gruvbox
 qs ipc call bar toggle
 qs ipc call bar toggleStyle              # pill <-> strip
 qs ipc call bar setStyle strip
+qs ipc call bar style                     # which style is active
 ```
 
 ### The greeter
@@ -154,24 +155,30 @@ Two styles are available:
 | Style | Look |
 | --- | --- |
 | `pill` | a rounded bar that floats above the content (the default) |
-| `43pr` | 43pr's default "strip": the band runs along the screen edge and its ends flare into the screen corners |
+| `strip` | 43pr's default: the band runs along the screen edge and its ends flare into the screen corners |
 
 ```bash
-qs ipc call bar toggleStyle     # pill <-> 43pr
-qs ipc call bar setStyle 43pr   # explicit
+qs ipc call bar toggleStyle     # pill <-> strip
+qs ipc call bar setStyle strip   # explicit
+qs ipc call bar style            # which one is active
 ```
 
 The style and its look live in `~/.config/quickshell/bar-state.json`:
 
 ```json
 {
-  "style": "43pr",
+  "style": "strip",
   "bgOpacity": 0.45,
+  "darken": 0.45,
   "border": true,
   "borderOpacity": 0.3,
   "flare": 14,
   "radius": 11
 }
 ```
+
+`darken` is the scrim: in wallpaper mode the theme's background *is* the
+wallpaper's own colour, so the bar would disappear into the wallpaper without
+it. The bar stays translucent either way.
 
 Edit the file and the bar picks the change up on its own.

@@ -22,27 +22,33 @@ Scope {
 
   // ---- bar style -----------------------------------------------------
   // "pill"  : a rounded bar that floats above the content (the default here)
-  // "43pr"  : 43pr's default "strip": the band runs along the screen edge and
-  //           its ends flare into the screen corners
+  // "strip" : 43pr's default: the band runs along the screen edge and its
+  //           ends flare into the screen corners
   //
   // The style is read from bar-state.json and can be changed at runtime with
-  // `qs ipc call bar setStyle 43pr`.
+  // `qs ipc call bar setStyle strip`.
   property string style: "pill"
-  readonly property bool strip43: style === "43pr"
+  readonly property bool strip43: style === "strip"
 
-  // 43pr strip look
+  // the strip look
   property real barBgOpacity: 0.45
+  // The bar is a scrim: in wallpaper mode the theme's background IS the
+  // wallpaper's own colour, which would make the bar disappear into the
+  // wallpaper. Darkening it keeps the bar readable over anything, and it
+  // stays translucent.
+  property real barBgDarken: 0.45
+  readonly property color barBg: Qt.darker(root.theme.bgBase, 1 - root.barBgDarken)
   property bool barBorder: true
   property real barBorderOpacity: 0.3
   property real barFlare: 14      // the scoop at the screen corners
   property real barRadius: 11     // the rounded bottom corners
 
-  readonly property var styleNames: ["pill", "43pr"]
+  readonly property var styleNames: ["pill", "strip"]
 
   function setStyle(newStyle) {
-    // "strip" was the old name of the 43pr style
+    // "43pr" was the old name of the strip style
     let s = newStyle;
-    if (s === "strip") s = "43pr";
+    if (s === "43pr") s = "strip";
     root.style = root.styleNames.indexOf(s) >= 0 ? s : "pill";
     barStateFile.setText(JSON.stringify(root.barConfig()));
   }
@@ -54,7 +60,8 @@ Scope {
       "border": root.barBorder,
       "borderOpacity": root.barBorderOpacity,
       "flare": root.barFlare,
-      "radius": root.barRadius
+      "radius": root.barRadius,
+      "darken": root.barBgDarken
     };
   }
 
@@ -78,10 +85,12 @@ Scope {
   }
 
   onBarStateChanged: {
+    console.log("BARSTATE " + JSON.stringify(root.barState));
     const s = root.barState;
     if (!s) return;
     if (s.style) {
-      const name = s.style === "strip" ? "43pr" : s.style;
+      // "43pr" was the old name of the strip style
+      const name = s.style === "43pr" ? "strip" : s.style;
       if (root.styleNames.indexOf(name) >= 0) root.style = name;
     }
     if (typeof s.bgOpacity === "number") root.barBgOpacity = s.bgOpacity;
@@ -89,6 +98,7 @@ Scope {
     if (typeof s.borderOpacity === "number") root.barBorderOpacity = s.borderOpacity;
     if (typeof s.flare === "number") root.barFlare = s.flare;
     if (typeof s.radius === "number") root.barRadius = s.radius;
+    if (typeof s.darken === "number") root.barBgDarken = s.darken;
   }
 
   function toggleWifiRadio() {
@@ -329,7 +339,9 @@ Scope {
     target: "bar"
     function toggle(): void { root.barVisible = !root.barVisible; }
     function setStyle(value: string): void { root.setStyle(value); }
-    function toggleStyle(): void { root.setStyle(root.strip43 ? "pill" : "43pr"); }
+    function toggleStyle(): void { root.setStyle(root.strip43 ? "pill" : "strip"); }
+    // which style is active
+    function style(): string { return root.style; }
     function networkMenu(): void { root.netMenuOpen = !root.netMenuOpen; }
   }
 
@@ -400,7 +412,7 @@ Scope {
       implicitHeight: 32
       color: root.strip43 ? "transparent" : root.theme.bgBase
 
-      // "43pr" style: 43pr's default "strip".
+      // "strip" style: 43pr's default bar.
       //
       // The band runs along the screen edge. At each end it is cut by a
       // flare (a big quarter circle) so the bar tucks into the screen
@@ -413,7 +425,7 @@ Scope {
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
-          fillColor: Qt.rgba(root.theme.bgBase.r, root.theme.bgBase.g, root.theme.bgBase.b,
+          fillColor: Qt.rgba(root.barBg.r, root.barBg.g, root.barBg.b,
                              root.barBgOpacity)
           strokeColor: root.barBorder
             ? Qt.rgba(root.theme.bgBorder.r, root.theme.bgBorder.g, root.theme.bgBorder.b,

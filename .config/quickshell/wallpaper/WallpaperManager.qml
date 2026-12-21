@@ -68,7 +68,6 @@ Scope {
     theme: root.theme
     font: root.font
     title: "WALLPAPERS"
-    hint: "videos play as live wallpapers"
     model: root.pickerModel
     categories: WallpaperService.categories
     category: WallpaperService.category
