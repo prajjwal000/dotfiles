@@ -7,15 +7,14 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
-// Replacement for rofi: app search (+ open windows), clipboard history (cliphist) and opacity control.
+// Replacement for rofi: app search (+ open windows), clipboard history (cliphist) and a calculator.
 //
 //   qs ipc call launcher apps         open / toggle the app + window search
 //   qs ipc call launcher clipboard    open / toggle clipboard history
-//   qs ipc call launcher opacity      open / toggle the opacity picker
 //   qs ipc call launcher hide
 //
 // Settings live in state/launcher-state.json (edited from AppLauncherPage.qml).
-// Needs: cliphist + wl-clipboard (clipboard mode), the opacity script (opacity mode).
+// Needs: cliphist + wl-clipboard (clipboard mode).
 Scope {
     id: root
 
@@ -44,15 +43,14 @@ Scope {
         startMode: "apps", matching: "prefix", sortMode: "recent",
         showWindows: true, showIcons: true, showTabs: true, centerInput: false,
         hoverSelect: true, clickToExit: true, wrapNav: true, animate: true, placeholder: "",
-        clipMax: 200, opacityMin: 20, opacityStep: 10,
-        appsCols: 1, clipCols: 1, opacityCols: 1,
+        clipMax: 200,
+        appsCols: 1, clipCols: 1,
         calcDecimals: 8, calcRounding: "round", calcSeparators: true, calcDegrees: false, calcAuto: true,
-        calcHistRows: 3, calcCloseOnCopy: true,
-        opacityScript: "~/.config/hypr/scripts/opacity.sh"
+        calcHistRows: 3, calcCloseOnCopy: true
     })
-    readonly property var modes: ["apps", "clipboard", "opacity", "calc"]
-    readonly property var modeLabels: ({ apps: "APPS", clipboard: "CLIPBOARD", opacity: "OPACITY", calc: "CALC" })
-    readonly property var modeGlyphs: ({ apps: "\uf002", clipboard: "\uf0ea", opacity: "\uf042", calc: "\uf1ec" })
+    readonly property var modes: ["apps", "clipboard", "calc"]
+    readonly property var modeLabels: ({ apps: "APPS", clipboard: "CLIPBOARD", calc: "CALC" })
+    readonly property var modeGlyphs: ({ apps: "\uf002", clipboard: "\uf0ea", calc: "\uf1ec" })
     readonly property var keyLabels: ({
         "/": "\u00f7", "*": "\u00d7", "-": "\u2212", "<": "DEL",
         "pi": "\u03c0", "sqrt(": "\u221a", "sin(": "sin", "cos(": "cos", "tan(": "tan", "ln(": "ln", "log(": "log"
@@ -83,12 +81,9 @@ Scope {
             property bool centerInput: root.defaults.centerInput; property bool hoverSelect: root.defaults.hoverSelect
             property bool clickToExit: root.defaults.clickToExit; property bool wrapNav: root.defaults.wrapNav
             property bool animate: root.defaults.animate; property string placeholder: root.defaults.placeholder
-            property int clipMax: root.defaults.clipMax; property int opacityMin: root.defaults.opacityMin
-            property int opacityStep: root.defaults.opacityStep
+            property int clipMax: root.defaults.clipMax
             property int appsCols: root.defaults.appsCols
             property int clipCols: root.defaults.clipCols
-            property int opacityCols: root.defaults.opacityCols
-            property string opacityScript: root.defaults.opacityScript
             property int calcDecimals: root.defaults.calcDecimals
             property string calcRounding: root.defaults.calcRounding
             property bool calcSeparators: root.defaults.calcSeparators
@@ -108,7 +103,7 @@ Scope {
     property string screenName: ""
     property int sel: 0
     readonly property int cols: Math.max(1, Math.min(3,
-        mode === "clipboard" ? cfg.clipCols : mode === "opacity" ? cfg.opacityCols : cfg.appsCols))
+        mode === "clipboard" ? cfg.clipCols : cfg.appsCols))
     readonly property int visibleRows: {
         if (mode === "calc" && query.trim() === "")
             return cfg.calcHistRows <= 0 ? 0 : Math.max(1, Math.ceil(results.length / cols));
@@ -175,7 +170,6 @@ Scope {
         function toggle(): void { root.toggle(""); }
         function apps(): void { root.toggle("apps"); }
         function clipboard(): void { root.toggle("clipboard"); }
-        function opacity(): void { root.toggle("opacity"); }
         function calc(): void { root.toggle("calc"); }
         function show(mode: string): void { root.show(mode); }
         function hide(): void { root.hide(); }
@@ -496,31 +490,12 @@ Scope {
         return out;
     }
 
-    property real curAlpha: -1
-    FileView {
-        path: root.stateDir + "/hub.json"; printErrors: false
-        watchChanges: true; onFileChanged: reload()
-        onLoaded: {
-            try { const a = JSON.parse(text()).bgAlpha; if (typeof a === "number") root.curAlpha = a; }
-            catch (e) {}
-        }
-    }
-    function opacityResults(raw) {
-        const out = [], step = Math.max(1, cfg.opacityStep), min = Math.max(1, cfg.opacityMin);
-        for (let v = 100; v >= min; v -= step) {
-            if (raw !== "" && String(v).indexOf(raw.replace("%", "")) < 0) continue;
-            const cur = curAlpha >= 0 && Math.abs(v / 100 - curAlpha) < 0.005;
-            out.push({ kind: "opacity", title: v + "%", sub: cur ? "current" : "", current: cur, payload: v });
-        }
-        return out;
-    }
-
     // calc mode: saved calculations when empty, otherwise the same logic as apps mode
     function calcModeResults(raw) { return raw === "" ? calcHistResults("") : appResults(raw); }
 
     readonly property var results: {
         const raw = query.trim();
-        return mode === "clipboard" ? clipResults(raw) : mode === "opacity" ? opacityResults(raw)
+        return mode === "clipboard" ? clipResults(raw)
              : mode === "calc" ? calcModeResults(raw) : appResults(raw);
     }
     onResultsChanged: sel = 0
@@ -573,7 +548,6 @@ Scope {
         case "clip":
             Quickshell.execDetached(["sh", "-c", 'cliphist decode "$1" | wl-copy', "sh", it.payload]);
             break;
-        case "opacity": Quickshell.execDetached(["bash", expand(cfg.opacityScript), String(it.payload)]); break;
         }
     }
     function openSettings() { Quickshell.execDetached(["qs", "ipc", "call", "settings", "launcher"]); }
@@ -924,7 +898,6 @@ Scope {
                             color: LauncherTheme.textDim; font.family: LauncherTheme.fontFamily; font.pixelSize: root.s(12)
                             text: root.mode === "clipboard"
                                   ? (root.clipOk ? "Clipboard history is empty" : "cliphist not found")
-                                  : root.mode === "opacity" ? "No matching value"
                                   : root.mode === "calc" ? "Type a calculation" : "No results"
                         }
                     }

@@ -49,7 +49,7 @@ mise bootstrap --update --yes           # refresh packages + repos too
 │   ├── components/      # shared pieces (the carousel, launcher theme adapter)
 │   ├── bar/             # bar (pill | strip style, clock, network picker)
 │   ├── wallpaper/       # wallpaper picker (images + video wallpapers)
-│   └── app-launcher/    # launcher (apps, clipboard, opacity, calculator)
+│   └── app-launcher/    # launcher (apps, clipboard, calculator)
 ├── hypr/                # → ~/.config/hypr
 ├── ghostty/             # → ~/.config/ghostty
 └── fish/                # → ~/.config/fish
@@ -80,7 +80,7 @@ back the way you left it after a reboot.
 
 | Bind | Action |
 | --- | --- |
-| `Super + D` | launcher (apps / clipboard / opacity / calculator) |
+| `Super + D` | launcher (apps / clipboard / calculator) |
 | `Super + W` | wallpaper picker (3D carousel, videos become live wallpapers) |
 | `Super + T` | theme picker (wallpaper-generated or a preset) |
 | `Super + B` | show/hide the bar |
