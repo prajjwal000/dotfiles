@@ -63,6 +63,14 @@ Scope {
     return list;
   }
 
+  Connections {
+    target: WallpaperService
+    function onOpenPicker() {
+      if (WallpaperService.wallpapers.length === 0) WallpaperService.rescan();
+      picker.open();
+    }
+  }
+
   Carousel {
     id: picker
     theme: root.theme

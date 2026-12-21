@@ -106,6 +106,18 @@ picker therefore loads **thumbnails**: ffmpeg scales every wallpaper to 500px
 once into `~/.cache/quickshell/thumbs/` and the picker uses those. The cache
 is built in the background and only when something is missing.
 
+### The theme picker
+
+The picker has two modes: **preset** (one of the 27 palettes) and **wallpaper**
+(the palette is generated from the current wallpaper with matugen).
+
+In wallpaper mode it shows the wallpaper the palette was made from, with two
+buttons: **change** opens the wallpaper carousel, and **regenerate** rebuilds
+the palette from the current wallpaper.
+
+Picking a wallpaper always regenerates the palette when the mode is
+`wallpaper` - there is nothing to press afterwards.
+
 ### IPC
 
 ```bash

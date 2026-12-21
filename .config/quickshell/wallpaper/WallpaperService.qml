@@ -28,6 +28,10 @@ Singleton {
   // regenerate the palette without watching a file.
   signal wallpaperChanged(string path)
 
+  // The wallpaper picker can be opened from anywhere (the theme picker uses
+  // it to pick the wallpaper the palette is generated from).
+  signal openPicker()
+
   readonly property string home: Quickshell.env("HOME")
 
   // The shell's own directory (works both from ~/.config/quickshell and from

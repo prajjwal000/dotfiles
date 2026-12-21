@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
+import qs.wallpaper
 
 Scope {
     id: root
@@ -270,29 +271,61 @@ Scope {
                             }
                         }
 
-                        Rectangle {
-                            width: regenText.width + 20
-                            height: 28
-                            radius: 6
-                            color: regenHover.containsMouse ? root.theme.bgHover : root.theme.bgCard
-                            border.color: root.theme.bgBorder
-                            border.width: 1
+                        Row {
+                            spacing: 8
 
-                            Text {
-                                id: regenText
-                                anchors.centerIn: parent
-                                text: "↻  regenerate"
-                                color: root.theme.textPrimary
-                                font.pixelSize: 12
-                                font.family: root.font
+                            // pick another wallpaper: the palette is regenerated
+                            // from it automatically
+                            Rectangle {
+                                width: pickText.width + 20
+                                height: 28
+                                radius: 6
+                                color: pickHover.containsMouse ? root.theme.bgHover : root.theme.bgCard
+                                border.color: root.theme.bgBorder
+                                border.width: 1
+
+                                Text {
+                                    id: pickText
+                                    anchors.centerIn: parent
+                                    text: "󰟄  change"
+                                    color: root.theme.textPrimary
+                                    font.pixelSize: 12
+                                    font.family: root.font
+                                }
+
+                                MouseArea {
+                                    id: pickHover
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: WallpaperService.openPicker()
+                                }
                             }
 
-                            MouseArea {
-                                id: regenHover
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.theme.generateFromWallpaper(root.theme.wallpaper)
+                            Rectangle {
+                                width: regenText.width + 20
+                                height: 28
+                                radius: 6
+                                color: regenHover.containsMouse ? root.theme.bgHover : root.theme.bgCard
+                                border.color: root.theme.bgBorder
+                                border.width: 1
+
+                                Text {
+                                    id: regenText
+                                    anchors.centerIn: parent
+                                    text: "↻  regenerate"
+                                    color: root.theme.textPrimary
+                                    font.pixelSize: 12
+                                    font.family: root.font
+                                }
+
+                                MouseArea {
+                                    id: regenHover
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.theme.generateFromWallpaper(root.theme.wallpaper)
+                                }
                             }
                         }
                     }
