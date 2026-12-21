@@ -171,14 +171,13 @@ The style and its look live in `~/.config/quickshell/bar-state.json`:
   "bgOpacity": 0.45,
   "darken": 0.45,
   "border": true,
-  "borderOpacity": 0.3,
-  "flare": 14,
-  "radius": 11
+  "borderOpacity": 0.3
 }
 ```
 
-`darken` is the scrim: in wallpaper mode the theme's background *is* the
-wallpaper's own colour, so the bar would disappear into the wallpaper without
-it. The bar stays translucent either way.
+The strip is a plain band flush with the screen edge - no flares, no gaps at
+the corners. `darken` is the scrim: in wallpaper mode the theme's background
+*is* the wallpaper's own colour, so the bar would disappear into the wallpaper
+without it. The bar stays translucent either way.
 
 Edit the file and the bar picks the change up on its own.

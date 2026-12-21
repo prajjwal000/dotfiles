@@ -40,8 +40,6 @@ Scope {
   readonly property color barBg: Qt.darker(root.theme.bgBase, 1 - root.barBgDarken)
   property bool barBorder: true
   property real barBorderOpacity: 0.3
-  property real barFlare: 14      // the scoop at the screen corners
-  property real barRadius: 11     // the rounded bottom corners
 
   readonly property var styleNames: ["pill", "strip"]
 
@@ -59,8 +57,6 @@ Scope {
       "bgOpacity": root.barBgOpacity,
       "border": root.barBorder,
       "borderOpacity": root.barBorderOpacity,
-      "flare": root.barFlare,
-      "radius": root.barRadius,
       "darken": root.barBgDarken
     };
   }
@@ -96,8 +92,6 @@ Scope {
     if (typeof s.bgOpacity === "number") root.barBgOpacity = s.bgOpacity;
     if (typeof s.border === "boolean") root.barBorder = s.border;
     if (typeof s.borderOpacity === "number") root.barBorderOpacity = s.borderOpacity;
-    if (typeof s.flare === "number") root.barFlare = s.flare;
-    if (typeof s.radius === "number") root.barRadius = s.radius;
     if (typeof s.darken === "number") root.barBgDarken = s.darken;
   }
 
@@ -412,12 +406,11 @@ Scope {
       implicitHeight: 32
       color: root.strip43 ? "transparent" : root.theme.bgBase
 
-      // "strip" style: 43pr's default bar.
+      // "strip" style: a translucent band along the screen edge.
       //
-      // The band runs along the screen edge. At each end it is cut by a
-      // flare (a big quarter circle) so the bar tucks into the screen
-      // corner, and the bottom corners are rounded off with a smaller
-      // radius. That is 43pr's "tab" corner.
+      // Plain and flush: no flares and no rounded ends, so there are no gaps
+      // at the corners. The difference to the "pill" style is the opacity
+      // (the strip is a scrim over the wallpaper).
       Shape {
         id: stripShape
         anchors.fill: parent
@@ -443,33 +436,8 @@ Scope {
               // 1px inset so the anti-aliased border fringe is not clipped
               const k = 1;
               const b = h - k;
-              const depth = b - k;
 
-              // flare + radius have to fit into the depth of the band
-              let f = Math.max(0, Math.min(root.barFlare, depth / 2, w / 4));
-              let r = Math.max(0, Math.min(root.barRadius, (depth - f) / 2, (w - 2 * f) / 2));
-              if (f + r > depth) {
-                const s = depth / (f + r);
-                f *= s;
-                r *= s;
-              }
-
-              // quarter circles as cubics (circle -> bezier constant)
-              const c = 0.5523;
-
-              return "M 0 " + k
-                // top left flare
-                + " C " + (f * c) + " " + k + " " + f + " " + (k + f - f * c) + " " + f + " " + (k + f)
-                + " L " + f + " " + (b - r)
-                // bottom left radius
-                + " C " + f + " " + (b - r + r * c) + " " + (f + r - r * c) + " " + b + " " + (f + r) + " " + b
-                + " L " + (w - f - r) + " " + b
-                // bottom right radius
-                + " C " + (w - f - r + r * c) + " " + b + " " + (w - f) + " " + (b - r + r * c) + " " + (w - f) + " " + (b - r)
-                + " L " + (w - f) + " " + (k + f)
-                // top right flare
-                + " C " + (w - f) + " " + (k + f - f * c) + " " + (w - f * c) + " " + k + " " + w + " " + k
-                + " Z";
+              return "M 0 " + k + " L " + w + " " + k + " L " + w + " " + b + " L 0 " + b + " Z";
             }
           }
         }
@@ -478,9 +446,8 @@ Scope {
       Item {
         id: barRow
         anchors.fill: parent
-        // the 43pr strip flares into the screen corners: keep the modules clear
-        anchors.leftMargin: root.strip43 ? root.barFlare + 6 : 10
-        anchors.rightMargin: root.strip43 ? root.barFlare + 6 : 10
+        anchors.leftMargin: 10
+        anchors.rightMargin: 10
 
         // Left section: Workspaces + Now Playing.
         // It is clipped and capped at 30% of the bar so it can never grow
