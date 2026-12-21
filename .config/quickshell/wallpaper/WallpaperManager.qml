@@ -4,10 +4,11 @@ import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 import qs.components
+import "../theme-switcher"
 
 Scope {
   id: root
-  property var theme: DefaultTheme {}
+  property var theme: Theme
   property string font: "JetBrainsMono Nerd Font Propo"
 
   IpcHandler {

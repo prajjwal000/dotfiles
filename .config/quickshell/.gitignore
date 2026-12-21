@@ -1,4 +1,6 @@
 theme.conf
 wallpaper.conf
+bar.conf
+hypr-theme.conf
 monitor-manager.conf
 .qmlls.ini

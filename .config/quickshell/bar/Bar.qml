@@ -9,9 +9,11 @@ import Quickshell.Services.SystemTray
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
+import "../theme-switcher"
+
 Scope {
   id: root
-  property var theme: DefaultTheme {}
+  property var theme: Theme
   property string font: "JetBrainsMono Nerd Font"
   property bool barVisible: true
 
@@ -21,49 +23,53 @@ Scope {
   property bool wifiRadioOn: true
 
   // ---- bar style -----------------------------------------------------
-  // "pill"  : a rounded bar that floats above the content (the default here)
-  // "strip" : 43pr's default: the band runs along the screen edge and its
-  //           ends flare into the screen corners
+  // "strip" : a translucent band flush with the screen edge
+  // "pill"  : a floating bar with rounded corners
   //
-  // The style is read from bar-state.json and can be changed at runtime with
-  // `qs ipc call bar setStyle strip`.
-  property string style: "pill"
-  readonly property bool strip43: style === "strip"
+  // The shape is the only choice: the colors come from the theme, and the
+  // translucency is a constant, not a setting. The bar has to stay readable
+  // over any wallpaper, and a wallpaper has no say in how strong the scrim
+  // under it is.
+  property string style: "strip"
+  readonly property bool strip: style === "strip"
 
-  // the strip look
-  property real barBgOpacity: 0.45
-  // The bar is a scrim: in wallpaper mode the theme's background IS the
-  // wallpaper's own colour, which would make the bar disappear into the
-  // wallpaper. Darkening it keeps the bar readable over anything, and it
-  // stays translucent.
-  property real barBgDarken: 0.45
-  readonly property color barBg: Qt.darker(root.theme.bgBase, 1 - root.barBgDarken)
-  property bool barBorder: true
-  property real barBorderOpacity: 0.3
+  readonly property real scrimAlpha: 0.78
+  readonly property real borderAlpha: 0.35
 
-  readonly property var styleNames: ["pill", "strip"]
+  // The text on the bar carries its own contrast: the bar is a scrim over
+  // an arbitrary wallpaper, so the shadow behind it is the bar's own color.
+  readonly property color textShadow: Qt.rgba(root.theme.bgBase.r, root.theme.bgBase.g,
+                                               root.theme.bgBase.b, 0.6)
+
+  readonly property var styleNames: ["strip", "pill"]
 
   function setStyle(newStyle) {
     // "43pr" was the old name of the strip style
     let s = newStyle;
     if (s === "43pr") s = "strip";
-    root.style = root.styleNames.indexOf(s) >= 0 ? s : "pill";
-    barStateFile.setText(JSON.stringify(root.barConfig()));
+    root.style = root.styleNames.indexOf(s) >= 0 ? s : "strip";
+    // Written through a process: a FileView write that lands while the view
+    // is still loading gets dropped, and the bar style may not go missing.
+    barStateWriter.command = ["sh", "-c",
+      "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"",
+      "sh", root.barStatePath, JSON.stringify(root.barConfig())];
+    barStateWriter.running = true;
+  }
+
+  readonly property string barStatePath: (Quickshell.env("QS_CONFIG_DIR") || Quickshell.shellDir) + "/bar.conf"
+
+  Process {
+    id: barStateWriter
+    running: false
   }
 
   function barConfig() {
-    return {
-      "style": root.style,
-      "bgOpacity": root.barBgOpacity,
-      "border": root.barBorder,
-      "borderOpacity": root.barBorderOpacity,
-      "darken": root.barBgDarken
-    };
+    return { "style": root.style };
   }
 
   FileView {
     id: barStateFile
-    path: (Quickshell.env("QS_CONFIG_DIR") || Quickshell.shellDir) + "/bar-state.json"
+    path: root.barStatePath
     blockLoading: true
     watchChanges: true
     printErrors: false
@@ -81,7 +87,6 @@ Scope {
   }
 
   onBarStateChanged: {
-    console.log("BARSTATE " + JSON.stringify(root.barState));
     const s = root.barState;
     if (!s) return;
     if (s.style) {
@@ -89,10 +94,6 @@ Scope {
       const name = s.style === "43pr" ? "strip" : s.style;
       if (root.styleNames.indexOf(name) >= 0) root.style = name;
     }
-    if (typeof s.bgOpacity === "number") root.barBgOpacity = s.bgOpacity;
-    if (typeof s.border === "boolean") root.barBorder = s.border;
-    if (typeof s.borderOpacity === "number") root.barBorderOpacity = s.borderOpacity;
-    if (typeof s.darken === "number") root.barBgDarken = s.darken;
   }
 
   function toggleWifiRadio() {
@@ -333,7 +334,7 @@ Scope {
     target: "bar"
     function toggle(): void { root.barVisible = !root.barVisible; }
     function setStyle(value: string): void { root.setStyle(value); }
-    function toggleStyle(): void { root.setStyle(root.strip43 ? "pill" : "strip"); }
+    function toggleStyle(): void { root.setStyle(root.strip ? "pill" : "strip"); }
     // which style is active
     function style(): string { return root.style; }
     function networkMenu(): void { root.netMenuOpen = !root.netMenuOpen; }
@@ -403,49 +404,52 @@ Scope {
         right: true
       }
 
-      implicitHeight: 32
-      color: root.strip43 ? "transparent" : root.theme.bgBase
+      implicitHeight: root.strip ? 32 : 40
+      color: "transparent"
 
-      // "strip" style: a translucent band along the screen edge.
+      // The bar surface.
       //
-      // Plain and flush: no flares and no rounded ends, so there are no gaps
-      // at the corners. The difference to the "pill" style is the opacity
-      // (the strip is a scrim over the wallpaper).
-      Shape {
-        id: stripShape
-        anchors.fill: parent
-        visible: root.strip43
-        preferredRendererType: Shape.CurveRenderer
+      // The strip is flush with the screen edge and translucent: it is a
+      // scrim over the wallpaper, and it carries a hairline so its edge
+      // survives any background. The pill floats with rounded corners and
+      // is opaque. Both take their colors from the theme.
+      Rectangle {
+        id: barSurface
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.topMargin: root.strip ? 0 : 4
+        anchors.leftMargin: root.strip ? 0 : 8
+        anchors.rightMargin: root.strip ? 0 : 8
+        height: parent.height - (root.strip ? 0 : 4)
+        radius: root.strip ? 0 : 12
+        color: root.strip
+          ? Qt.rgba(root.theme.bgBase.r, root.theme.bgBase.g, root.theme.bgBase.b,
+                    root.scrimAlpha)
+          : root.theme.bgSurface
+        border.color: root.strip ? "transparent" : root.theme.bgBorder
+        border.width: root.strip ? 0 : 1
 
-        ShapePath {
-          fillColor: Qt.rgba(root.barBg.r, root.barBg.g, root.barBg.b,
-                             root.barBgOpacity)
-          strokeColor: root.barBorder
-            ? Qt.rgba(root.theme.bgBorder.r, root.theme.bgBorder.g, root.theme.bgBorder.b,
-                      root.barBorderOpacity)
-            : "transparent"
-          strokeWidth: root.barBorder ? 1 : 0
-          capStyle: ShapePath.FlatCap
-          joinStyle: ShapePath.RoundJoin
+        Behavior on color { ColorAnimation { duration: 150 } }
+      }
 
-          PathSvg {
-            path: {
-              const w = Math.max(1, stripShape.width);
-              const h = Math.max(1, stripShape.height);
-
-              // 1px inset so the anti-aliased border fringe is not clipped
-              const k = 1;
-              const b = h - k;
-
-              return "M 0 " + k + " L " + w + " " + k + " L " + w + " " + b + " L 0 " + b + " Z";
-            }
-          }
-        }
+      // The hairline under the strip.
+      Rectangle {
+        visible: root.strip
+        anchors.bottom: barSurface.bottom
+        anchors.left: barSurface.left
+        anchors.right: barSurface.right
+        height: 1
+        color: Qt.rgba(root.theme.bgBorder.r, root.theme.bgBorder.g, root.theme.bgBorder.b,
+                      root.borderAlpha)
       }
 
       Item {
         id: barRow
-        anchors.fill: parent
+        anchors.top: barSurface.top
+        anchors.bottom: barSurface.bottom
+        anchors.left: barSurface.left
+        anchors.right: barSurface.right
         anchors.leftMargin: 10
         anchors.rightMargin: 10
 
@@ -619,7 +623,7 @@ Scope {
               anchors.verticalCenter: parent.verticalCenter
               // the bar is translucent, so the text carries its own contrast
               style: Text.Raised
-              styleColor: "#99000000"
+              styleColor: root.textShadow
             }
 
             Text {
@@ -629,7 +633,7 @@ Scope {
               font.pixelSize: 11
               font.family: root.font
               style: Text.Raised
-              styleColor: "#99000000"
+              styleColor: root.textShadow
             }
 
             Text {
@@ -641,7 +645,7 @@ Scope {
               font.family: root.font
               anchors.verticalCenter: parent.verticalCenter
               style: Text.Raised
-              styleColor: "#99000000"
+              styleColor: root.textShadow
             }
           }
         }

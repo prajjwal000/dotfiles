@@ -75,6 +75,12 @@ hl.env("HYPRCURSOR_SIZE", "24")
 
 -- Refer to https://wiki.hypr.land/Configuring/Basics/Variables/
 
+-- The border colors belong to the theme: the theme engine (quickshell) owns
+-- the palette and writes the colors the compositor needs into
+-- ~/.config/quickshell/hypr-theme.conf. This module reads them, so the
+-- borders are the ones of the current theme after a reload or a reboot.
+local borders = require("theme-borders")
+
 local gaps_in = 5
 local gaps_out = 10
 hl.config({
@@ -85,8 +91,8 @@ hl.config({
         border_size      = 2,
 
         col              = {
-            active_border   = "rgba(8d9199ff)",
-            inactive_border = "rgba(43474eff)",
+            active_border   = borders.active,
+            inactive_border = borders.inactive,
         },
 
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps

@@ -51,6 +51,8 @@ mise bootstrap --update --yes           # refresh packages + repos too
 │   ├── wallpaper/       # wallpaper picker (images + video wallpapers)
 │   └── app-launcher/    # launcher (apps, clipboard, calculator)
 ├── hypr/                # → ~/.config/hypr
+│   ├── hyprland.lua     # the compositor config
+│   └── theme-borders.lua# the border colors of the current theme
 ├── ghostty/             # → ~/.config/ghostty
 └── fish/                # → ~/.config/fish
 Pictures/Wallpapers/     # → ~/Pictures/Wallpapers
@@ -59,22 +61,41 @@ Pictures/Wallpapers/     # → ~/Pictures/Wallpapers
 ## The theme engine
 
 `quickshell/theme-switcher/Theme.qml` is a QML singleton — no helper binary, no
-scripts. It keeps 43PR's semantics:
+scripts. It owns the one palette of the desktop:
 
-- one **semantic palette** (`bg`, `fg`, `accent`, `border`, …), always complete
-  because every source is merged onto the default palette;
-- a palette comes from a **preset** (`quickshell/presets.json`, converted from
-  43PR's presets) or from **matugen** (the current wallpaper);
-- **appearance** (light/dark) is inferred from the background luminance.
+- one **semantic vocabulary** of fourteen roles (`bg`, `surface`, `fg`,
+  `accent`, `border`, `ok`, …), always complete because every source is merged
+  onto the default palette;
+- a palette comes from a **preset** (`quickshell/presets.json`) or from
+  **matugen** (the current wallpaper);
+- **light/dark** is read off the background, so there is no second setting to
+  keep in sync.
+
+The palette is a **pure function of its source**: matugen is asked for the
+scheme of the wallpaper (`-m smart`, so it decides light or dark itself) and
+for a specific source color (`--prefer darkness`, so it never asks), and the
+colors are read from the `default` key of matugen's output. The same wallpaper
+therefore always produces the same palette — there is nothing to regenerate.
 
 Two consumers, both live processes:
 
 - **quickshell** — the palette is applied in memory, so the UI changes instantly;
-- **hyprland** — the accent/border colours are pushed with `hyprctl keyword`.
+- **hyprland** — the border colors are pushed with
+  `hyprctl eval 'hl.config(...)'`. (`hyprctl keyword` is gone in hyprland
+  0.57, and a gradient is a table, not a string.)
 
-State lives in `~/.local/state/quickshell/theme.json`
-(`mode`, `preset`, `wallpaper`, `appearance`, `palette`), so the desktop comes
-back the way you left it after a reboot.
+State lives next to the shell, in `~/.config/quickshell`:
+
+| File | What |
+| --- | --- |
+| `theme.conf` | the theme state: mode, preset, wallpaper, palette |
+| `hypr-theme.conf` | the slice the compositor needs: the border colors |
+| `wallpaper.conf` | the current wallpaper |
+| `bar.conf` | the bar style |
+
+`hypr/theme-borders.lua` reads `hypr-theme.conf` when hyprland starts (or
+reloads), so the borders are the ones of the current theme after a reboot —
+there is no `.conf` file to maintain by hand.
 
 ### Keybinds
 
@@ -104,16 +125,19 @@ The wallpapers are 4K (up to 25 MB), and PNG has to be decompressed completely
 before it can be scaled, so the tiles would show up empty for a moment. The
 picker therefore loads **thumbnails**: ffmpeg scales every wallpaper to 500px
 once into `~/.cache/quickshell/thumbs/` and the picker uses those. The cache
-is built in the background and only when something is missing.
+is built in the background and only when something is missing. The same frame
+is what a video wallpaper is themed from, since matugen cannot read a video.
 
 ### The theme picker
 
-The picker has two modes: **preset** (one of the 27 palettes) and **wallpaper**
-(the palette is generated from the current wallpaper with matugen).
+The picker is one list: **Wallpaper** first, then the 27 presets. There is no
+mode switch — picking an entry *is* the choice. The left side shows a mock of
+the desktop (bar, windows, text) painted with the palette of the selected
+entry, so a theme is seen in context instead of as a row of swatches.
 
-In wallpaper mode it shows the wallpaper the palette was made from, with two
-buttons: **change** opens the wallpaper carousel, and **regenerate** rebuilds
-the palette from the current wallpaper.
+Browsing previews the theme on the whole desktop (through a separate preview
+palette, so leaving the picker restores exactly what was there before);
+clicking or pressing enter commits it.
 
 Picking a wallpaper always regenerates the palette when the mode is
 `wallpaper` - there is nothing to press afterwards.
@@ -125,7 +149,6 @@ qs ipc call theme toggle                 # the theme picker
 qs ipc call theme setMode wallpaper      # palette from the wallpaper (matugen)
 qs ipc call theme setMode preset         # palette from a preset
 qs ipc call theme setTheme 3             # the 4th preset
-qs ipc call theme regenerate             # rebuild the palette from the wallpaper
 
 qs ipc call wallpaper toggle             # the wallpaper carousel
 qs ipc call wallpaper pick               # apply the wallpaper in the middle
@@ -166,8 +189,8 @@ Two styles are available:
 
 | Style | Look |
 | --- | --- |
-| `pill` | a rounded bar that floats above the content (the default) |
-| `strip` | 43pr's default: the band runs along the screen edge and its ends flare into the screen corners |
+| `strip` | a translucent band flush with the screen edge (the default) |
+| `pill` | a floating bar with rounded corners |
 
 ```bash
 qs ipc call bar toggleStyle     # pill <-> strip
@@ -175,21 +198,17 @@ qs ipc call bar setStyle strip   # explicit
 qs ipc call bar style            # which one is active
 ```
 
-The style and its look live in `~/.config/quickshell/bar-state.json`:
+The style lives in `~/.config/quickshell/bar.conf`:
 
 ```json
 {
-  "style": "strip",
-  "bgOpacity": 0.45,
-  "darken": 0.45,
-  "border": true,
-  "borderOpacity": 0.3
+  "style": "strip"
 }
 ```
 
-The strip is a plain band flush with the screen edge - no flares, no gaps at
-the corners. `darken` is the scrim: in wallpaper mode the theme's background
-*is* the wallpaper's own colour, so the bar would disappear into the wallpaper
-without it. The bar stays translucent either way.
+The shape is the only choice: the colors come from the theme, and the
+translucency of the strip is a constant, not a setting. The bar has to stay
+readable over any wallpaper, and a wallpaper has no say in how strong the
+scrim under it is.
 
 Edit the file and the bar picks the change up on its own.

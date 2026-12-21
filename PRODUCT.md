@@ -23,14 +23,15 @@ A declarative machine definition and a purpose-built QML shell share one semanti
 - Arch Linux with Hyprland (0.57+ Lua config), Quickshell, SDDM, Ghostty, Fish, Neovim.
 - `mise` is a one-shot bootstrap tool; after setup it is not needed in the session. The dotfiles are copied into place (`~/.config/*`, `~/Pictures/Wallpapers`).
 - External tools the shell relies on: matugen, awww, mpvpaper, ffmpeg, cliphist, wl-clipboard, playerctl, brightnessctl, NetworkManager.
-- Runtime state lives under `~/.local/state/quickshell/theme.json`; the picker/bar files are writable at runtime in the config dir (`bar-state.json`, `wallpaper.conf`, `state/launcher-state.json`).
+- Runtime state lives in the shell's own config dir (`~/.config/quickshell/`): `theme.conf` (theme state), `hypr-theme.conf` (the border colors the compositor reads), `wallpaper.conf`, `bar.conf`, `state/launcher-state.json`.
 - IPC is performed with `qs ipc call <target> <method>`; `QS_CONFIG_PATH` / `QS_CONFIG_DIR` support staged copies for testing.
 
 ## Capabilities and Constraints
 
 - **Bootstrap:** `mise/config.toml` declares packages, services (SDDM enabled but never started during setup), copied dotfiles, and the Hyprland scroll-overview plugin.
-- **Theme engine (`theme-switcher/Theme.qml`):** singleton with one semantic palette (`bg`, `fg`, `accent`, `border`, …) always merged onto a complete default (Tokyo Night base); preset palettes in `presets.json`; wallpaper palettes generated with matugen; light/dark appearance inferred from background luminance; consumed live by Quickshell in memory and by Hyprland via `hyprctl keyword`.
-- **Shell surfaces:** bar (pill or strip style, clock, network picker), app launcher (apps, clipboard, opacity, calculator), wallpaper carousel picker (3D strip, looping, category rail, ffmpeg thumbnail cache), theme picker (preset vs wallpaper mode), notifications, media control, OSD.
+- **Theme engine (`theme-switcher/Theme.qml`):** singleton with one semantic palette of fourteen roles (`bg`, `surface`, `fg`, `accent`, `border`, `ok`, …), always merged onto a complete default; preset palettes in `presets.json`; wallpaper palettes generated with matugen; light/dark appearance inferred from the background luminance; consumed live by Quickshell in memory and by Hyprland via `hyprctl eval 'hl.config(...)'`. The palette is a pure function of its source, so the same wallpaper always yields the same palette.
+- **Hyprland theme (`hypr/theme-borders.lua`):** a required Lua module that reads the border colors the engine persisted, so the borders of the current theme survive a reload or a reboot.
+- **Shell surfaces:** bar (pill or strip style, clock, network picker), app launcher (apps, clipboard, calculator), wallpaper carousel picker (3D strip, looping, category rail, ffmpeg thumbnail cache), theme picker (one list: wallpaper first, then the presets, with a mock of the desktop as the preview), notifications, media control, OSD.
 - **Wallpapers:** image and video; videos become live wallpapers; 4K source images are handled through a 500px thumbnail cache under `~/.cache/quickshell/thumbs/`; nothing is decoded while the picker is closed.
 - **Keybinds:** `Super + D` launcher, `Super + W` wallpaper picker, `Super + T` theme picker, `Super + B` toggle bar.
 - **Constraints confirmed by the owner:** 43PR is no longer a binding reference; its ported semantics and styles are existing behavior, not an authority future work must preserve.
@@ -58,4 +59,4 @@ No formal brand identity, logo, or voice has been confirmed. The project is curr
 
 ## Accessibility & Inclusion
 
-No formal accessibility standard or specific user need is confirmed. Existing behavior: appearance is inferred from background luminance, and the bar includes a darkening scrim so it stays readable over wallpaper-derived backgrounds.
+No formal accessibility standard or specific user need is confirmed. Existing behavior: appearance is inferred from background luminance, and the bar carries a scrim so it stays readable over wallpaper-derived backgrounds.

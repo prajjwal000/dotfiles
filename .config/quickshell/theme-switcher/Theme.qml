@@ -8,16 +8,25 @@ import qs.wallpaper
 /*
  * Theme engine.
  *
- * 43pr semantics, reimplemented in QML:
- *   - one semantic vocabulary (bg / fg / accent / border / ...)
- *   - every palette is merged onto the default palette, so it is always complete
- *   - a palette comes from a preset (presets.json) or from matugen (wallpaper)
- *   - appearance (light/dark) is inferred from the background luminance
+ * One palette, one place:
+ *   - the vocabulary is a small set of semantic roles (see defaultPalette);
+ *     a surface never invents a color of its own
+ *   - a palette comes from a preset (presets.json) or from the wallpaper
+ *     (matugen), and it is a pure function of that source: the same wallpaper
+ *     always produces the same palette
+ *   - the palette is applied in memory (instant) and pushed to hyprland
  *
- * Two consumers:
- *   - quickshell: the palette is applied in memory (instant)
- *   - hyprland:   the accent/border colors are pushed with hyprctl
+ * Two palettes can be alive at the same time:
+ *   - palette         the committed theme
+ *   - previewPalette  what the theme picker is browsing, null when it is not
+ * Every consumer reads displayPalette, so browsing repaints the desktop and
+ * still restores exactly what was there before.
+ *
+ * State lives next to the shell, in the quickshell config dir:
+ *   - theme.conf        the theme state (mode, preset, wallpaper, palette)
+ *   - hypr-theme.conf   the slice the compositor needs (border colors)
  */
+
 Singleton {
     id: root
 
@@ -27,110 +36,103 @@ Singleton {
 
     readonly property string home: Quickshell.env("HOME")
 
-    // The shell's own directory. Using it (instead of a hardcoded
-    // ~/.config/quickshell) means the very same config can be staged
-    // somewhere else and run from there.
+    // The shell's own directory, so a staged copy works from anywhere.
     readonly property string configDir: Quickshell.env("QS_CONFIG_DIR") || Quickshell.shellDir
     readonly property string presetsPath: configDir + "/presets.json"
+    readonly property string themeConfPath: configDir + "/theme.conf"
+    readonly property string hyprThemeConfPath: configDir + "/hypr-theme.conf"
     readonly property string wallpaperConfPath: configDir + "/wallpaper.conf"
-    readonly property string stateDir: Quickshell.env("QS_STATE_DIR")
-        || (Quickshell.env("XDG_STATE_HOME") || home + "/.local/state") + "/quickshell"
-    readonly property string statePath: stateDir + "/theme.json"
-    readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME")
-        || home + "/.cache") + "/quickshell"
 
     // ------------------------------------------------------------------
-    // Semantic vocabulary (43pr's default.toml, trimmed to what is used)
+    // The vocabulary
     //
-    // The base palette is Tokyo Night: it is what the shell falls back to
-    // when there is no preset and no state file, so the bar is never a
-    // black-and-white box.
+    // Fourteen roles, all of them used. The accent family follows the
+    // wallpaper; the status colors (ok/warn/error) stay semantic, because a
+    // wallpaper has no notion of "success" -- a pink "success" color is not a
+    // success color.
     // ------------------------------------------------------------------
 
     readonly property var defaultPalette: ({
-        "bg":           "#16161e",
-        "bg_panel":     "#1a1b26",
-        "bg_card":      "#1f2335",
-        "bg_track":     "#24283b",
-        "bg_hover":     "#292e42",
-        "fg":           "#c0caf5",
-        "fg_soft":      "#a9b1d6",
-        "fg_dim":       "#9aa5ce",
-        "fg_muted":     "#7982a9",
-        "fg_faint":     "#565f89",
-        "fg_dark":      "#414868",
-        "accent":       "#7aa2f7",
-        "accent2":      "#7dcfff",
-        "highlight":    "#7dcfff",
-        "border":       "#292e42",
-        "border_strong":"#7aa2f7",
-        "border_accent":"#3b4261",
-        "danger":       "#f7768e",
-        "urgent":       "#ff7a93",
-        "ok":           "#9ece6a",
-        "cursor":       "#c0caf5",
-        "cursor_text":  "#16161e",
-        "selection_bg": "#33467c",
-        "selection_fg": "#c0caf5",
-        "url":          "#73daca"
+        "bg":            "#16161e",
+        "surface":       "#1f2335",
+        "surfaceHover":  "#292e42",
+        "surfaceActive": "#33467c",
+        "overlay":       "#000000",
+        "fg":            "#c0caf5",
+        "fgMuted":       "#a9b1d6",
+        "fgFaint":       "#7982a9",
+        "accent":        "#7aa2f7",
+        "accentAlt":     "#7dcfff",
+        "onAccent":      "#16161e",
+        "border":        "#292e42",
+        "ok":            "#9ece6a",
+        "warn":          "#ff9e64",
+        "error":         "#f7768e"
     })
 
     // ------------------------------------------------------------------
     // State
     // ------------------------------------------------------------------
 
-    property var palette: root.defaultPalette      // always complete
+    property var palette: root.defaultPalette      // the committed theme
+    property var previewPalette: null              // what the picker is browsing
     property string mode: "preset"                 // "preset" | "wallpaper"
     property string presetName: "default"
+    property var wallpaperPalette: root.defaultPalette  // last palette from the wallpaper
     property string wallpaper: ""
     property string wallpaperKind: "image"         // "image" | "video"
-    property string appearance: "dark"
-    property var themes: []                        // list view model for the picker
+    property var themes: []                        // the presets, for the picker
     property int currentIndex: 0
-    property int previewIndex: -1
     property bool ready: false
     property string lastError: ""
 
+    // What everything on screen actually uses.
+    readonly property var displayPalette: root.previewPalette || root.palette
+
     // ------------------------------------------------------------------
-    // Consumer-facing palette (kept API-compatible with the old theme object)
+    // The palette, as the surfaces see it
     // ------------------------------------------------------------------
 
-    readonly property color bgBase:       palette.bg || "#16161e"
-    readonly property color bgSurface:    palette.bg_panel || "#1a1b26"
-    readonly property color bgSelected:   palette.bg_card || "#1f2335"
-    readonly property color bgCard:       palette.bg_card || "#1f2335"
-    readonly property color bgTrack:      palette.bg_track || "#24283b"
-    readonly property color bgHover:      palette.bg_hover || "#292e42"
-    readonly property color bgBorder:     palette.border || "#292e42"
-    readonly property color bgOverlay:    "#88000000"
+    readonly property color bgBase:       root.displayPalette.bg
+    readonly property color bgSurface:    root.displayPalette.surface
+    readonly property color bgHover:      root.displayPalette.surfaceHover
+    readonly property color bgSelected:   root.displayPalette.surfaceActive
+    readonly property color bgBorder:     root.displayPalette.border
+    readonly property color bgOverlay:    Qt.rgba(root.displayPalette.overlay.r,
+                                                  root.displayPalette.overlay.g,
+                                                  root.displayPalette.overlay.b, 0.53)
+    readonly property color textPrimary:  root.displayPalette.fg
+    readonly property color textSecondary:root.displayPalette.fgMuted
+    readonly property color textMuted:    root.displayPalette.fgFaint
+    readonly property color accentPrimary:root.displayPalette.accent
+    readonly property color accentCyan:   root.displayPalette.accentAlt
+    readonly property color accentGreen:  root.displayPalette.ok
+    readonly property color accentOrange: root.displayPalette.warn
+    readonly property color accentRed:    root.displayPalette.error
+    readonly property color onAccent:     root.displayPalette.onAccent
 
-    readonly property color textPrimary:  palette.fg || "#c0caf5"
-    readonly property color textSecondary:palette.fg_soft || "#a9b1d6"
-    readonly property color textMuted:    palette.fg_muted || "#7982a9"
-    readonly property color textFaint:    palette.fg_faint || "#565f89"
+    readonly property color urgencyLow:      root.textMuted
+    readonly property color urgencyNormal:   root.accentPrimary
+    readonly property color urgencyCritical: root.accentRed
+    readonly property color batteryGood:     root.accentGreen
+    readonly property color batteryWarning:  root.accentOrange
+    readonly property color batteryCritical: root.accentRed
 
-    readonly property color accentPrimary: palette.accent || "#7aa2f7"
-    readonly property color accentCyan:    palette.accent2 || "#7dcfff"
-    readonly property color accentGreen:   palette.ok || "#9ece6a"
-    readonly property color accentOrange:  palette.urgent || "#ff7a93"
-    readonly property color accentRed:     palette.danger || "#f7768e"
+    // Light or dark is a property of the palette, not a separate setting:
+    // it is read off the background, so previewing a theme shows the right
+    // one without anybody having to keep two things in sync.
+    readonly property string appearance: root.luminance(root.displayPalette.bg) > 0.5 ? "light" : "dark"
 
-    readonly property color urgencyLow:      textMuted
-    readonly property color urgencyNormal:   accentPrimary
-    readonly property color urgencyCritical: accentRed
-    readonly property color batteryGood:     accentGreen
-    readonly property color batteryWarning:  accentOrange
-    readonly property color batteryCritical: accentRed
-
-    readonly property int count: themes.length
-    readonly property string currentName: presetName
-    readonly property string currentFamily: mode === "wallpaper" ? "wallpaper" : "presets"
+    readonly property int count: root.themes.length
+    readonly property string currentName: root.presetName
+    readonly property string currentFamily: root.mode === "wallpaper" ? "wallpaper" : "presets"
 
     // ------------------------------------------------------------------
     // Palette helpers
     // ------------------------------------------------------------------
 
-    // 43pr's invariant: overlay onto the default palette -> never missing a key
+    // Every source is merged onto the default palette, so it is always
+    // complete: a palette never has a missing role.
     function merged(colors) {
         const out = Object.assign({}, root.defaultPalette);
         for (const key in colors) {
@@ -149,137 +151,81 @@ Singleton {
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     }
 
-    function inferAppearance(pal, hint) {
-        if (hint === "light" || hint === "dark") return hint;
-        return root.luminance(pal.bg) > 0.5 ? "light" : "dark";
-    }
-
-    function rgba(hex, alpha) {
-        const h = (hex || "#000000").replace("#", "").substring(0, 6);
-        const r = parseInt(h.substring(0, 2), 16);
-        const g = parseInt(h.substring(2, 4), 16);
-        const b = parseInt(h.substring(4, 6), 16);
-        return "rgba(" + r + "," + g + "," + b + "," + (alpha || "ff") + ")";
+    // "rgba(abc7ff)" -- the form hyprland's color parser takes.
+    function rgbaHex(hex, alpha) {
+        const h = (hex || "#000000").replace("#", "").substring(0, 6).toLowerCase();
+        return "rgba(" + h + (alpha || "ff") + ")";
     }
 
     // ------------------------------------------------------------------
     // matugen: the only external call of the engine
     // ------------------------------------------------------------------
 
-    function roleColor(json, role, mode) {
+    function roleColor(json, role) {
         const colors = json && json.colors;
         if (!colors || !colors[role]) return null;
-        const entry = (mode && colors[role][mode]) ? colors[role][mode]
-                    : (colors[role].default ? colors[role].default : null);
+        // "default" is the variant matugen picked for this image: reading it
+        // is what makes the palette a function of the image alone.
+        const entry = colors[role].default ? colors[role].default : colors[role].dark;
         if (!entry || !entry.color) return null;
         return entry.color.toLowerCase();
     }
 
-    // 43pr's matugen -> semantic mapping
-    function fromMatugen(json, mode) {
+    function fromMatugen(json) {
         const d = root.defaultPalette;
         const pick = (role, fallback) => {
-            const v = root.roleColor(json, role, mode);
+            const v = root.roleColor(json, role);
             return v || fallback;
         };
         return {
             "bg":            pick("surface_container_lowest", d.bg),
-            "bg_panel":      pick("surface", d.bg_panel),
-            "bg_card":       pick("surface_container_low", d.bg_card),
-            "bg_track":      pick("surface_container", d.bg_track),
-            "bg_hover":      pick("surface_container_high", d.bg_hover),
+            "surface":       pick("surface_container_low", d.surface),
+            "surfaceHover":  pick("surface_container_high", d.surfaceHover),
+            "surfaceActive": pick("primary_container", d.surfaceActive),
             "fg":            pick("on_surface", d.fg),
-            "fg_soft":       pick("on_surface", d.fg_soft),
-            "fg_dim":        pick("on_surface_variant", d.fg_dim),
-            "fg_muted":      pick("outline", d.fg_muted),
-            "fg_faint":      pick("outline_variant", d.fg_faint),
-            "fg_dark":       pick("outline", d.fg_dark),
+            "fgMuted":       pick("on_surface_variant", d.fgMuted),
+            "fgFaint":       pick("outline_variant", d.fgFaint),
             "accent":        pick("primary", d.accent),
-            "accent2":       pick("secondary", d.accent2),
-            "highlight":     pick("secondary", d.highlight),
-            "border":        pick("outline_variant", d.border),
-            "border_strong": pick("primary", d.border_strong),
-            "border_accent": pick("outline_variant", d.border_accent),
-            "danger":        pick("error", d.danger),
-            "urgent":        pick("error", d.urgent),
-            "ok":            pick("tertiary", d.ok),
-            "cursor":        pick("primary", d.cursor),
-            "cursor_text":   pick("on_primary", d.cursor_text),
-            "selection_bg":  pick("primary_container", d.selection_bg),
-            "selection_fg":  pick("on_primary_container", d.selection_fg),
-            "url":           pick("primary", d.url)
+            "accentAlt":     pick("secondary", d.accentAlt),
+            "onAccent":      pick("on_primary", d.onAccent),
+            "border":        pick("outline_variant", d.border)
+            // ok / warn / error stay semantic: a wallpaper has no "success".
         };
     }
 
-    // ------------------------------------------------------------------
-    // Applying a palette
-    // ------------------------------------------------------------------
-
-    function applyPalette(colors, hint, persist) {
-        const pal = root.merged(colors);
-        root.palette = pal;
-        root.appearance = root.inferAppearance(pal, hint);
-        root.pushToHyprland();
-        if (persist !== false) root.saveState();
-    }
-
-    function applyPreset(name, persist) {
-        const preset = root.presets[name];
-        if (!preset) {
-            root.lastError = "no such preset: " + name;
-            return false;
-        }
-        root.mode = "preset";
-        root.presetName = name;
-        root.applyPalette(preset.colors || {}, preset.appearance, persist);
-        return true;
-    }
-
-    // Legacy API used by the picker: index into the themes list
-    function setTheme(index) {
-        if (index < 0 || index >= root.themes.length) return;
-        root.applyPreset(root.themes[index].name);
-    }
-
-    function setMode(newMode) {
-        if (newMode === "wallpaper") {
-            root.mode = "wallpaper";
-            if (root.wallpaper) root.generateFromWallpaper(root.wallpaper);
-            else root.saveState();
-        } else {
-            root.mode = "preset";
-            root.applyPreset(root.presetName);
-        }
-    }
-
-    function toggleMode() {
-        root.setMode(root.mode === "wallpaper" ? "preset" : "wallpaper");
-    }
-
-    // Called by the wallpaper picker when a wallpaper is applied.
-    function setWallpaper(path, kind) {
-        root.wallpaper = path || "";
-        root.wallpaperKind = kind || root.kindOf(root.wallpaper);
-        if (root.mode === "wallpaper" && root.wallpaper)
-            root.generateFromWallpaper(root.wallpaper);
-        else
-            root.saveState();
-    }
-
-    function kindOf(path) {
+    // matugen cannot read a video (it panics), so a video wallpaper is
+    // themable through the still frame the wallpaper service already keeps in
+    // its thumbnail cache.
+    function sourceForWallpaper(path) {
         const p = (path || "").toLowerCase();
-        return p.endsWith(".mp4") || p.endsWith(".mkv") || p.endsWith(".webm") || p.endsWith(".mov")
-            ? "video" : "image";
+        const isVideo = p.endsWith(".mp4") || p.endsWith(".mkv")
+                     || p.endsWith(".webm") || p.endsWith(".mov");
+        if (isVideo)
+            return WallpaperService.thumbFor(path) || "";
+        return path || "";
     }
 
-    // matugen image <file> -m <mode> -t scheme-tonal-spot --json hex -q
+    // matugen image <file> -m smart -t scheme-tonal-spot --prefer darkness
+    // --json hex -q
+    //
+    // -m smart lets matugen pick light or dark from the image itself, and
+    // --prefer keeps it from asking which source color to use (it would fail
+    // without a terminal). Both make the result a pure function of the file.
     function generateFromWallpaper(path) {
         if (!path || !path.toString().length) return;
+
+        const source = root.sourceForWallpaper(path);
+        if (!source) {
+            root.lastError = "no still frame for " + path;
+            return;
+        }
+
         root.wallpaper = path;
         root.lastError = "";
-        matugenProc.command = ["matugen", "image", path.toString(),
-                               "-m", root.appearance,
+        matugenProc.command = ["matugen", "image", source.toString(),
+                               "-m", "smart",
                                "-t", "scheme-tonal-spot",
+                               "--prefer", "darkness",
                                "--json", "hex", "-q"];
         matugenProc.running = true;
     }
@@ -292,8 +238,89 @@ Singleton {
             root.lastError = "matugen returned invalid JSON";
             return;
         }
-        root.mode = "wallpaper";
-        root.applyPalette(root.fromMatugen(json, root.appearance), null, true);
+        root.applyPalette(root.fromMatugen(json), "wallpaper");
+    }
+
+    // ------------------------------------------------------------------
+    // Applying a palette
+    // ------------------------------------------------------------------
+
+    function applyPalette(colors, source) {
+        const pal = root.merged(colors);
+        root.palette = pal;
+        if (source === "wallpaper")
+            root.wallpaperPalette = pal;
+        root.previewPalette = null;
+        root.pushToHyprland();
+        root.saveState();
+    }
+
+    function applyPreset(name) {
+        const preset = root.presets[name];
+        if (!preset) {
+            root.lastError = "no such preset: " + name;
+            return false;
+        }
+        root.mode = "preset";
+        root.presetName = name;
+        root.applyPalette(preset.colors || {}, "preset");
+        return true;
+    }
+
+    // The picker indexes into the preset list.
+    function setTheme(index) {
+        if (index < 0 || index >= root.themes.length) return;
+        root.applyPreset(root.themes[index].name);
+    }
+
+    function setMode(newMode) {
+        if (newMode === "wallpaper") {
+            root.mode = "wallpaper";
+            if (root.wallpaper)
+                root.generateFromWallpaper(root.wallpaper);
+            else
+                root.saveState();
+        } else {
+            root.mode = "preset";
+            root.applyPreset(root.presetName);
+        }
+    }
+
+    // Called by the wallpaper service when a wallpaper is applied.
+    function setWallpaper(path, kind) {
+        root.wallpaper = path || "";
+        root.wallpaperKind = kind || root.kindOf(root.wallpaper);
+        if (root.mode === "wallpaper" && root.wallpaper)
+            root.generateFromWallpaper(root.wallpaper);
+        else
+            root.saveState();
+    }
+
+    function kindOf(path) {
+        const p = (path || "").toLowerCase();
+        return p.endsWith(".mp4") || p.endsWith(".mkv") || p.endsWith(".webm")
+            || p.endsWith(".mov") ? "video" : "image";
+    }
+
+    // ------------------------------------------------------------------
+    // Previewing
+    //
+    // The picker browses palettes; the desktop follows. The preview is a
+    // separate palette, so leaving the picker restores the committed one
+    // exactly -- the wallpaper palette is never overwritten by a preset.
+    // ------------------------------------------------------------------
+
+    function previewFor(index) {
+        if (index < 0) return null;
+        if (index === 0)
+            return root.wallpaperPalette;      // the wallpaper is entry 0
+        const theme = root.themes[index - 1];
+        if (!theme) return null;
+        return root.merged(theme.colors || {});
+    }
+
+    function setPreview(palette) {
+        root.previewPalette = palette || null;
     }
 
     // ------------------------------------------------------------------
@@ -301,21 +328,28 @@ Singleton {
     // ------------------------------------------------------------------
 
     function pushToHyprland() {
-        const active = root.rgba(root.palette.accent, "ff") + " "
-                     + root.rgba(root.palette.accent2 || root.palette.accent, "ff") + " 45deg";
-        const inactive = root.rgba(root.palette.border, "ff");
-        hyprPush.command = ["sh", "-c",
-            "hyprctl keyword general:col.active_border \"$1\"; "
-            + "hyprctl keyword general:col.inactive_border \"$2\"",
-            "sh", active, inactive];
+        const active1 = root.rgbaHex(root.palette.accent);
+        const active2 = root.rgbaHex(root.palette.accentAlt);
+        const inactive = root.rgbaHex(root.palette.border);
+
+        // hyprctl keyword is gone in hyprland 0.57; the runtime change is
+        // hl.config, and a gradient is a table -- not a "a b 45deg" string.
+        const lua = 'hl.config({ general = { col = { active_border = { colors = {"'
+                    + active1 + '", "' + active2 + '"}, angle = 45 }, inactive_border = "'
+                    + inactive + '" } } })';
+        hyprPush.command = ["hyprctl", "eval", lua];
         hyprPush.running = true;
 
-        bordersWriter.command = ["sh", "-c",
-            "mkdir -p \"$(dirname \"$1\")\" && printf '%s\\n' \"$2\" > \"$1\"",
-            "sh", root.cacheDir + "/hypr-borders.conf",
-            "general {\n    col.active_border = " + active + "\n"
-            + "    col.inactive_border = " + inactive + "\n}"];
-        bordersWriter.running = true;
+        // The same colors, for the next hyprland start (theme-borders.lua
+        // reads this file).
+        const lines = "active1=" + active1 + "\n"
+                    + "active2=" + active2 + "\n"
+                    + "angle=45\n"
+                    + "inactive=" + inactive + "\n";
+        hyprConf.command = ["sh", "-c",
+            "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"",
+            "sh", root.hyprThemeConfPath, lines];
+        hyprConf.running = true;
     }
 
     // ------------------------------------------------------------------
@@ -337,18 +371,24 @@ Singleton {
     }
 
     // ------------------------------------------------------------------
-    // State persistence
+    // State
     // ------------------------------------------------------------------
 
     function saveState() {
-        stateView.setText(JSON.stringify({
+        // Written through a process rather than FileView.setText(): a write
+        // that lands while the view is still loading gets dropped, and the
+        // theme state is not something that may go missing.
+        const json = JSON.stringify({
             "mode": root.mode,
             "preset": root.presetName,
             "wallpaper": root.wallpaper,
             "wallpaperKind": root.wallpaperKind,
-            "appearance": root.appearance,
             "palette": root.palette
-        }));
+        });
+        stateWriter.command = ["sh", "-c",
+            "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"",
+            "sh", root.themeConfPath, json];
+        stateWriter.running = true;
     }
 
     function loadState() {
@@ -361,23 +401,27 @@ Singleton {
                 data = null;
             }
         }
+
         if (!data) {
             root.ready = true;
             root.applyPreset(root.presetName);
             return;
         }
+
         root.mode = data.mode === "wallpaper" ? "wallpaper" : "preset";
         root.presetName = data.preset || "default";
         root.wallpaper = data.wallpaper || "";
         root.wallpaperKind = data.wallpaperKind || "image";
-        root.appearance = data.appearance || "dark";
 
         if (root.mode === "wallpaper" && data.palette) {
-            // the palette is stored, so login does not need matugen
-            root.applyPalette(data.palette, root.appearance, false);
+            // the palette was stored, so login does not need matugen
+            root.palette = root.merged(data.palette);
+            root.wallpaperPalette = root.palette;
+            root.pushToHyprland();
         } else {
-            root.applyPreset(root.presetName, false);
+            root.applyPreset(root.presetName);
         }
+
         root.ready = true;
         root.restoreWallpaper();
     }
@@ -393,9 +437,7 @@ Singleton {
             const p = root.presets[n];
             list.push({
                 "name": n,
-                "family": p.family || "presets",
                 "description": p.description || "",
-                "appearance": p.appearance || "dark",
                 "colors": p.colors || {}
             });
         }
@@ -406,23 +448,8 @@ Singleton {
 
     onPresetsChanged: root.rebuildThemeList()
 
-    // Live preview while browsing the list
-    onPreviewIndexChanged: {
-        if (root.previewIndex >= 0 && root.previewIndex < root.themes.length) {
-            const t = root.themes[root.previewIndex];
-            const preset = root.presets[t.name];
-            if (preset) root.applyPalette(preset.colors || {}, preset.appearance, false);
-        } else if (root.ready) {
-            // back to the active theme
-            if (root.mode === "wallpaper" && root.palette)
-                root.applyPalette(root.palette, root.appearance, false);
-            else
-                root.applyPreset(root.presetName, false);
-        }
-    }
-
     // ------------------------------------------------------------------
-    // Processes / file views
+    // Processes and file views
     // ------------------------------------------------------------------
 
     Process {
@@ -442,7 +469,12 @@ Singleton {
     }
 
     Process {
-        id: bordersWriter
+        id: hyprConf
+        running: false
+    }
+
+    Process {
+        id: stateWriter
         running: false
     }
 
@@ -451,8 +483,7 @@ Singleton {
         running: false
     }
 
-    // Presets: one JSON file, read through a blocking load so the shell never
-    // renders with an empty palette.
+    // The presets, read once so the shell never renders with an empty palette.
     FileView {
         id: presetsView
         path: root.presetsPath
@@ -466,15 +497,12 @@ Singleton {
         }
     }
 
-    // Engine state (mode / preset / wallpaper / palette). Written with
-    // setText(), read once at startup.
+    // The theme state, written with setText() and read once at startup.
     FileView {
         id: stateView
-        path: root.statePath
+        path: root.themeConfPath
         blockLoading: true
-        watchChanges: true
         printErrors: false
-        onFileChanged: reload()
         onLoadFailed: error => {
             if (error === FileViewError.FileNotFound) {
                 // no state yet: start from the default preset
@@ -512,10 +540,7 @@ Singleton {
             root.setWallpaper(root.wallpaperFile, root.kindOf(root.wallpaperFile));
     }
 
-    // The wallpaper picker tells us directly when a wallpaper is applied.
-    // A file watcher alone is not enough: a watcher cannot be attached to a
-    // file that does not exist yet, and the mtime based fallback would need
-    // a poll.
+    // The wallpaper service tells us directly when a wallpaper is applied.
     Connections {
         target: WallpaperService
         function onWallpaperChanged(path) {

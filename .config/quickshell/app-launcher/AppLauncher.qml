@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import "../theme-switcher"
 
 // Replacement for rofi: app search (+ open windows), clipboard history (cliphist) and a calculator.
 //
@@ -19,7 +20,7 @@ Scope {
     id: root
 
     // the engine theme, handed over by shell.qml (AppLauncher { theme: ts.theme })
-    property var theme: DefaultTheme {}
+    property var theme: Theme
 
     // The shell's own directory: the launcher state lives next to the
     // config, so a staged copy keeps its own state.
