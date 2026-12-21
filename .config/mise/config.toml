@@ -55,12 +55,6 @@
 state = "unchanged"
 enabled = true
 
-# NetworkManager owns the connection; the bar reads it with nmcli. Without it
-# the network pill always shows "Disconnected".
-[bootstrap.services.NetworkManager]
-state = "running"
-enabled = true
-
 # ---------------------------------------------------------------------------
 # Dotfiles
 # ---------------------------------------------------------------------------
@@ -76,14 +70,14 @@ enabled = true
 # ---------------------------------------------------------------------------
 # Bootstrap task (runs last, every time — must be idempotent)
 # ---------------------------------------------------------------------------
-
-[tasks.bootstrap]
-description = "Install the Hyprland scroll overview plugin"
-run = """
-set -eu
-
-# Hyprland plugin: scroll overview (hyprpm).
-hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git || true
-hyprpm enable scrolloverview || true
-hyprpm update || true
-"""
+#
+# [tasks.bootstrap]
+# description = "Install the Hyprland scroll overview plugin"
+# run = """
+# set -eu
+#
+# # Hyprland plugin: scroll overview (hyprpm).
+# hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git || true
+# hyprpm enable scrolloverview || true
+# hyprpm update || true
+# """
