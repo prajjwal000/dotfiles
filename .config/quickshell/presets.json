@@ -10,15 +10,13 @@
       "fgFaint": "#879fb4",
       "fgMuted": "#a7bacb",
       "ok": "#8fbba5",
-      "onAccent": "#292e35",
       "overlay": "#000000",
       "surface": "#323943",
       "surfaceActive": "#46515e",
       "surfaceHover": "#536273",
       "warn": "#e28d96"
     },
-    "description": "Cool blue-gray theme with icy accents",
-    "name": "arctic"
+    "description": "Cool blue-gray theme with icy accents"
   },
   "beige": {
     "colors": {
@@ -31,15 +29,13 @@
       "fgFaint": "#8a8573",
       "fgMuted": "#6e6a5c",
       "ok": "#5f8048",
-      "onAccent": "#d1cdb7",
       "overlay": "#000000",
       "surface": "#dad6c1",
       "surfaceActive": "#454138",
       "surfaceHover": "#b8b39b",
       "warn": "#d0583f"
     },
-    "description": "beige and charcoal",
-    "name": "beige"
+    "description": "beige and charcoal"
   },
   "catppuccin-latte": {
     "colors": {
@@ -52,15 +48,13 @@
       "fgFaint": "#8c8fa1",
       "fgMuted": "#6c6f85",
       "ok": "#40a02b",
-      "onAccent": "#eff1f5",
       "overlay": "#000000",
       "surface": "#eff1f5",
       "surfaceActive": "#bcc0cc",
       "surfaceHover": "#bcc0cc",
       "warn": "#e64553"
     },
-    "description": "Soft pastel catppuccin latte with mauve accents",
-    "name": "catppuccin-latte"
+    "description": "Soft pastel catppuccin latte with mauve accents"
   },
   "catppuccin-mocha": {
     "colors": {
@@ -73,15 +67,13 @@
       "fgFaint": "#7f849c",
       "fgMuted": "#a6adc8",
       "ok": "#a6e3a1",
-      "onAccent": "#1e1e2e",
       "overlay": "#000000",
       "surface": "#181825",
       "surfaceActive": "#45475a",
       "surfaceHover": "#585b70",
       "warn": "#eba0ac"
     },
-    "description": "Catppuccin Mocha theme",
-    "name": "catppuccin-mocha"
+    "description": "Catppuccin Mocha theme"
   },
   "cyan": {
     "colors": {
@@ -94,15 +86,13 @@
       "fgFaint": "#7ba1ac",
       "fgMuted": "#a3c6cf",
       "ok": "#3fd9a0",
-      "onAccent": "#1a2f37",
       "overlay": "#000000",
       "surface": "#213a44",
       "surfaceActive": "#2c7282",
       "surfaceHover": "#42677a",
       "warn": "#ff7a8c"
     },
-    "description": "Lighter teal-slate with bright cyan accents",
-    "name": "cyan"
+    "description": "Lighter teal-slate with bright cyan accents"
   },
   "default": {
     "colors": {
@@ -115,15 +105,13 @@
       "fgFaint": "#7982a9",
       "fgMuted": "#9aa5ce",
       "ok": "#9ece6a",
-      "onAccent": "#16161e",
       "overlay": "#000000",
       "surface": "#1a1b26",
       "surfaceActive": "#33467c",
       "surfaceHover": "#292e42",
       "warn": "#ff7a93"
     },
-    "description": "Tokyo Night (default palette)",
-    "name": "default"
+    "description": "Tokyo Night (default palette)"
   },
   "dracula": {
     "colors": {
@@ -136,15 +124,13 @@
       "fgFaint": "#8b93bd",
       "fgMuted": "#b6b8c8",
       "ok": "#50fa7b",
-      "onAccent": "#282a36",
       "overlay": "#000000",
       "surface": "#21222c",
       "surfaceActive": "#44475a",
       "surfaceHover": "#44475a",
       "warn": "#ff6e6e"
     },
-    "description": "Dark Dracula theme",
-    "name": "dracula"
+    "description": "Dark Dracula theme"
   },
   "everforest-dark": {
     "colors": {
@@ -157,15 +143,13 @@
       "fgFaint": "#859289",
       "fgMuted": "#a7a08b",
       "ok": "#a7c080",
-      "onAccent": "#2d353b",
       "overlay": "#000000",
       "surface": "#272e33",
       "surfaceActive": "#4b5753",
       "surfaceHover": "#475258",
       "warn": "#e69875"
     },
-    "description": "Everforest Dark theme",
-    "name": "everforest-dark"
+    "description": "Everforest Dark theme"
   },
   "gold": {
     "colors": {
@@ -178,15 +162,13 @@
       "fgFaint": "#8f8059",
       "fgMuted": "#c2b17f",
       "ok": "#7ed957",
-      "onAccent": "#0a0805",
       "overlay": "#000000",
       "surface": "#100d08",
       "surfaceActive": "#d4af37",
       "surfaceHover": "#2e2415",
       "warn": "#ff7a5c"
     },
-    "description": "Black and gold",
-    "name": "gold"
+    "description": "Black and gold"
   },
   "graphite": {
     "colors": {
@@ -199,15 +181,13 @@
       "fgFaint": "#8e8e93",
       "fgMuted": "#aeaeb2",
       "ok": "#91b49c",
-      "onAccent": "#1c1c1e",
       "overlay": "#000000",
       "surface": "#242426",
       "surfaceActive": "#3a3a3c",
       "surfaceHover": "#48484a",
       "warn": "#e28c84"
     },
-    "description": "Neutral graphite theme with restrained gray accents",
-    "name": "graphite"
+    "description": "Neutral graphite theme with restrained gray accents"
   },
   "gruvbox-dark": {
     "colors": {
@@ -220,15 +200,13 @@
       "fgFaint": "#928374",
       "fgMuted": "#bdae93",
       "ok": "#b8bb26",
-      "onAccent": "#282828",
       "overlay": "#000000",
       "surface": "#32302f",
       "surfaceActive": "#504945",
       "surfaceHover": "#665c54",
       "warn": "#fe8019"
     },
-    "description": "Warm retro gruvbox with cream text and amber accents",
-    "name": "gruvbox-dark"
+    "description": "Warm retro gruvbox with cream text and amber accents"
   },
   "gruvbox-light": {
     "colors": {
@@ -241,15 +219,13 @@
       "fgFaint": "#7c6f64",
       "fgMuted": "#665c54",
       "ok": "#79740e",
-      "onAccent": "#fbf1c7",
       "overlay": "#000000",
       "surface": "#f2e5bc",
       "surfaceActive": "#bdae93",
       "surfaceHover": "#bdae93",
       "warn": "#cc241d"
     },
-    "description": "Warm retro gruvbox light with parchment background and amber accents",
-    "name": "gruvbox-light"
+    "description": "Warm retro gruvbox light with parchment background and amber accents"
   },
   "kanagawa": {
     "colors": {
@@ -262,15 +238,13 @@
       "fgFaint": "#8a8978",
       "fgMuted": "#a6a58c",
       "ok": "#98bb6c",
-      "onAccent": "#1f1f28",
       "overlay": "#000000",
       "surface": "#1a1a22",
       "surfaceActive": "#2d4f67",
       "surfaceHover": "#363646",
       "warn": "#ff5d62"
     },
-    "description": "Dark Kanagawa theme",
-    "name": "kanagawa"
+    "description": "Dark Kanagawa theme"
   },
   "light-gray": {
     "colors": {
@@ -283,15 +257,13 @@
       "fgFaint": "#6a6a6a",
       "fgMuted": "#444444",
       "ok": "#00995e",
-      "onAccent": "#e0e0e0",
       "overlay": "#000000",
       "surface": "#e8e8e8",
       "surfaceActive": "#1a2a4a",
       "surfaceHover": "#c6c6c6",
       "warn": "#d9304f"
     },
-    "description": "Neutral light gray monochrome",
-    "name": "light-gray"
+    "description": "Neutral light gray monochrome"
   },
   "matrix": {
     "colors": {
@@ -304,15 +276,13 @@
       "fgFaint": "#008f11",
       "fgMuted": "#00b32d",
       "ok": "#00ff41",
-      "onAccent": "#000000",
       "overlay": "#000000",
       "surface": "#010a02",
       "surfaceActive": "#00ff41",
       "surfaceHover": "#0a2c0f",
       "warn": "#ff6a3d"
     },
-    "description": "Green phosphor digital rain on black",
-    "name": "matrix"
+    "description": "Green phosphor digital rain on black"
   },
   "metal": {
     "colors": {
@@ -325,15 +295,13 @@
       "fgFaint": "#7b848c",
       "fgMuted": "#9aa3ad",
       "ok": "#3fd9a0",
-      "onAccent": "#23272c",
       "overlay": "#000000",
       "surface": "#2a2f35",
       "surfaceActive": "#46525e",
       "surfaceHover": "#444c54",
       "warn": "#ff7a8c"
     },
-    "description": "Dark gunmetal with steel accents",
-    "name": "metal"
+    "description": "Dark gunmetal with steel accents"
   },
   "monokai": {
     "colors": {
@@ -346,15 +314,13 @@
       "fgFaint": "#75715e",
       "fgMuted": "#b8b8a8",
       "ok": "#a6e22e",
-      "onAccent": "#272822",
       "overlay": "#000000",
       "surface": "#2d2e27",
       "surfaceActive": "#49483e",
       "surfaceHover": "#5a594d",
       "warn": "#fd971f"
     },
-    "description": "High-contrast monokai with lime green and hot pink accents",
-    "name": "monokai"
+    "description": "High-contrast monokai with lime green and hot pink accents"
   },
   "moss": {
     "colors": {
@@ -367,15 +333,13 @@
       "fgFaint": "#879e86",
       "fgMuted": "#a9bea8",
       "ok": "#91b89a",
-      "onAccent": "#252f2a",
       "overlay": "#000000",
       "surface": "#303c34",
       "surfaceActive": "#46554a",
       "surfaceHover": "#526454",
       "warn": "#e18a82"
     },
-    "description": "Muted forest-green theme with warm earth accents",
-    "name": "moss"
+    "description": "Muted forest-green theme with warm earth accents"
   },
   "nord": {
     "colors": {
@@ -388,15 +352,13 @@
       "fgFaint": "#aeb9cc",
       "fgMuted": "#d8dee9",
       "ok": "#a3be8c",
-      "onAccent": "#2e3440",
       "overlay": "#000000",
       "surface": "#292e39",
       "surfaceActive": "#4c566a",
       "surfaceHover": "#4c566a",
       "warn": "#d08770"
     },
-    "description": "Nord theme",
-    "name": "nord"
+    "description": "Nord theme"
   },
   "one-dark": {
     "colors": {
@@ -409,15 +371,13 @@
       "fgFaint": "#6b7385",
       "fgMuted": "#828997",
       "ok": "#98c379",
-      "onAccent": "#282c34",
       "overlay": "#000000",
       "surface": "#21252b",
       "surfaceActive": "#3e4451",
       "surfaceHover": "#3e4451",
       "warn": "#f0848d"
     },
-    "description": "Dark One Dark (Atom) theme",
-    "name": "one-dark"
+    "description": "Dark One Dark (Atom) theme"
   },
   "red": {
     "colors": {
@@ -430,15 +390,13 @@
       "fgFaint": "#856a6a",
       "fgMuted": "#b89c9c",
       "ok": "#3fd97a",
-      "onAccent": "#0a0506",
       "overlay": "#000000",
       "surface": "#100809",
       "surfaceActive": "#ff003c",
       "surfaceHover": "#351a1d",
       "warn": "#ff7a5c"
     },
-    "description": "Arasaka-style red on black",
-    "name": "red"
+    "description": "Arasaka-style red on black"
   },
   "rose-pine": {
     "colors": {
@@ -451,15 +409,13 @@
       "fgFaint": "#7a7694",
       "fgMuted": "#908caa",
       "ok": "#8bd5a8",
-      "onAccent": "#191724",
       "overlay": "#000000",
       "surface": "#1f1d2e",
       "surfaceActive": "#403d52",
       "surfaceHover": "#403d52",
       "warn": "#f08aa6"
     },
-    "description": "Dark Ros\u00e9 Pine theme",
-    "name": "rose-pine"
+    "description": "Dark Ros\u00e9 Pine theme"
   },
   "silver": {
     "colors": {
@@ -472,15 +428,13 @@
       "fgFaint": "#5f6773",
       "fgMuted": "#3f4651",
       "ok": "#0c8f5a",
-      "onAccent": "#d1d5db",
       "overlay": "#000000",
       "surface": "#d1d5db",
       "surfaceActive": "#2b3a52",
       "surfaceHover": "#adb3bc",
       "warn": "#d63a50"
     },
-    "description": "Cool brushed-silver light theme",
-    "name": "silver"
+    "description": "Cool brushed-silver light theme"
   },
   "slate": {
     "colors": {
@@ -493,15 +447,13 @@
       "fgFaint": "#879ca1",
       "fgMuted": "#aabcc1",
       "ok": "#8daf9b",
-      "onAccent": "#2b3438",
       "overlay": "#000000",
       "surface": "#354145",
       "surfaceActive": "#48575c",
       "surfaceHover": "#526267",
       "warn": "#d9848b"
     },
-    "description": "Cool muted-slate theme",
-    "name": "slate"
+    "description": "Cool muted-slate theme"
   },
   "solarized-dark": {
     "colors": {
@@ -514,15 +466,13 @@
       "fgFaint": "#586e75",
       "fgMuted": "#657b83",
       "ok": "#859900",
-      "onAccent": "#002b36",
       "overlay": "#000000",
       "surface": "#01303b",
       "surfaceActive": "#0f4351",
       "surfaceHover": "#1a5160",
       "warn": "#cb4b16"
     },
-    "description": "Classic solarized dark with deep teal background and muted blue accents",
-    "name": "solarized-dark"
+    "description": "Classic solarized dark with deep teal background and muted blue accents"
   },
   "solarized-light": {
     "colors": {
@@ -535,15 +485,13 @@
       "fgFaint": "#657b83",
       "fgMuted": "#586e75",
       "ok": "#6f8200",
-      "onAccent": "#fdf6e3",
       "overlay": "#000000",
       "surface": "#f5eed9",
       "surfaceActive": "#d6cfb8",
       "surfaceHover": "#d6cfb8",
       "warn": "#cb4b16"
     },
-    "description": "Classic solarized light with warm cream background and blue accents",
-    "name": "solarized-light"
+    "description": "Classic solarized light with warm cream background and blue accents"
   },
   "tokyo-night": {
     "colors": {
@@ -556,14 +504,12 @@
       "fgFaint": "#7982a9",
       "fgMuted": "#9aa5ce",
       "ok": "#9ece6a",
-      "onAccent": "#16161e",
       "overlay": "#000000",
       "surface": "#1a1b26",
       "surfaceActive": "#33467c",
       "surfaceHover": "#292e42",
       "warn": "#ff7a93"
     },
-    "description": "Dark Tokyo Night theme",
-    "name": "tokyo-night"
+    "description": "Dark Tokyo Night theme"
   }
 }

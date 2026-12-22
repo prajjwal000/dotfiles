@@ -8,7 +8,6 @@ import "../theme-switcher"
 
 Scope {
   id: root
-  property var theme: Theme
   property string font: "JetBrainsMono Nerd Font Propo"
 
   property bool showVolume: false
@@ -134,8 +133,8 @@ Scope {
           width: 36
           height: 200
           radius: 25
-          color: root.theme.bgBase
-          border.color: root.theme.bgBorder
+          color: Theme.bgBase
+          border.color: Theme.bgBorder
           border.width: 1
           opacity: root.showVolume ? 1 : 0
 
@@ -154,7 +153,7 @@ Scope {
 
             Text {
               text: root.volumeMuted ? "Mute" : Math.round(root.volumeValue * 100) + "%"
-              color: root.theme.textSecondary
+              color: Theme.textSecondary
               font.pixelSize: 11
               font.family: root.font
               Layout.alignment: Qt.AlignHCenter
@@ -165,8 +164,8 @@ Scope {
               Layout.alignment: Qt.AlignHCenter
               width: 8
               radius: 4
-              color: root.theme.bgSurface
-              border.color: root.theme.bgBorder
+              color: Theme.bgSurface
+              border.color: Theme.bgBorder
               border.width: 1
               clip: true
 
@@ -177,7 +176,7 @@ Scope {
                 anchors.margins: 2
                 height: Math.max(0, (parent.height - 4) * Math.max(0, Math.min(1, root.volumeMuted ? 0 : root.volumeValue)))
                 radius: 3
-                color: root.volumeMuted ? root.theme.textMuted : root.theme.accentPrimary
+                color: root.volumeMuted ? Theme.textMuted : Theme.accentPrimary
 
                 Behavior on height { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
               }
@@ -190,7 +189,7 @@ Scope {
                 if (root.volumeValue < 0.66) return "󰖀";
                 return "󰕾";
               }
-              color: root.volumeMuted ? root.theme.textMuted : root.theme.accentPrimary
+              color: root.volumeMuted ? Theme.textMuted : Theme.accentPrimary
               font.pixelSize: 15
               font.family: root.font
               Layout.alignment: Qt.AlignHCenter
@@ -204,8 +203,8 @@ Scope {
           width: 36
           height: 200
           radius: 25
-          color: root.theme.bgBase
-          border.color: root.theme.bgBorder
+          color: Theme.bgBase
+          border.color: Theme.bgBorder
           border.width: 1
           opacity: root.showBrightness ? 1 : 0
 
@@ -224,7 +223,7 @@ Scope {
 
             Text {
               text: Math.round(root.brightnessValue * 100) + "%"
-              color: root.theme.textSecondary
+              color: Theme.textSecondary
               font.pixelSize: 11
               font.family: root.font
               Layout.alignment: Qt.AlignHCenter
@@ -235,8 +234,8 @@ Scope {
               Layout.alignment: Qt.AlignHCenter
               width: 8
               radius: 4
-              color: root.theme.bgSurface
-              border.color: root.theme.bgBorder
+              color: Theme.bgSurface
+              border.color: Theme.bgBorder
               border.width: 1
               clip: true
 
@@ -247,7 +246,7 @@ Scope {
                 anchors.margins: 2
                 height: Math.max(0, (parent.height - 4) * Math.max(0, Math.min(1, root.brightnessValue)))
                 radius: 3
-                color: root.theme.accentOrange
+                color: Theme.accentOrange
 
                 Behavior on height { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
               }
@@ -255,7 +254,7 @@ Scope {
 
             Text {
               text: "󰃠"
-              color: root.theme.accentOrange
+              color: Theme.accentOrange
               font.pixelSize: 15
               font.family: root.font
               Layout.alignment: Qt.AlignHCenter

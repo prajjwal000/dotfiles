@@ -17,7 +17,6 @@ import qs.wallpaper
 
 Scope {
     id: root
-    property var theme: Theme
     property string font: "JetBrainsMono Nerd Font Propo"
 
     IpcHandler {
@@ -26,8 +25,8 @@ Scope {
         function toggle(): void { root.toggle(); }
 
         // The engine API, exposed so themes can be driven from a script.
-        function setMode(mode: string): void { root.theme.setMode(mode); }
-        function setTheme(index: int): void { root.theme.setTheme(index); }
+        function setMode(mode: string): void { Theme.setMode(mode); }
+        function setTheme(index: int): void { Theme.setTheme(index); }
     }
 
     // The list: the wallpaper first, then the presets.
@@ -36,10 +35,10 @@ Scope {
             "kind": "wallpaper",
             "name": "Wallpaper",
             "description": "generated from the current wallpaper",
-            "accent": root.theme.wallpaperPalette.accent
+            "accent": Theme.wallpaperPalette.accent
         }];
-        for (let i = 0; i < root.theme.themes.length; i++) {
-            const t = root.theme.themes[i];
+        for (let i = 0; i < Theme.themes.length; i++) {
+            const t = Theme.themes[i];
             list.push({
                 "kind": "preset",
                 "name": t.name,
@@ -51,9 +50,9 @@ Scope {
     }
 
     // The entry that is in effect right now (wallpaper = 0, presets = n+1).
-    readonly property int activeIndex: root.theme.mode === "wallpaper"
+    readonly property int activeIndex: Theme.mode === "wallpaper"
         ? 0
-        : root.theme.currentIndex + 1
+        : Theme.currentIndex + 1
 
     property int selectedIndex: 0
     property string searchText: ""
@@ -72,14 +71,14 @@ Scope {
 
     function close() {
         themePanel.visible = false;
-        root.theme.setPreview(null);
+        Theme.setPreview(null);
     }
 
     function commit(index) {
         if (index === 0) {
-            root.theme.setMode("wallpaper");
+            Theme.setMode("wallpaper");
         } else {
-            root.theme.setTheme(index - 1);
+            Theme.setTheme(index - 1);
         }
         root.close();
     }
@@ -96,8 +95,8 @@ Scope {
 
     // The selected entry is what the desktop previews.
     onSelectedIndexChanged: {
-        const palette = root.theme.previewFor(root.selectedIndex);
-        if (palette) root.theme.setPreview(palette);
+        const palette = Theme.previewFor(root.selectedIndex);
+        if (palette) Theme.setPreview(palette);
     }
 
     PanelWindow {
@@ -132,8 +131,8 @@ Scope {
             width: 420
             height: 470
             radius: 14
-            color: root.theme.bgBase
-            border.color: root.theme.bgBorder
+            color: Theme.bgBase
+            border.color: Theme.bgBorder
             border.width: 1
 
             Behavior on color { ColorAnimation { duration: 150 } }
@@ -150,8 +149,8 @@ Scope {
                     Layout.fillWidth: true
                     height: 32
                     radius: 8
-                    color: root.theme.bgSurface
-                    border.color: root.theme.accentPrimary
+                    color: Theme.bgSurface
+                    border.color: Theme.accentPrimary
                     border.width: 1
 
                     Behavior on color { ColorAnimation { duration: 150 } }
@@ -162,7 +161,7 @@ Scope {
                         anchors.leftMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
                         text: "⌕"
-                        color: root.theme.textMuted
+                        color: Theme.textMuted
                         font.pixelSize: 14
                         font.family: root.font
                     }
@@ -174,7 +173,7 @@ Scope {
                         anchors.right: parent.right
                         anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        color: root.theme.textPrimary
+                        color: Theme.textPrimary
                         font.pixelSize: 13
                         font.family: root.font
                         clip: true
@@ -209,7 +208,7 @@ Scope {
                         anchors.leftMargin: 28
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Search themes"
-                        color: root.theme.textMuted
+                        color: Theme.textMuted
                         font.pixelSize: 13
                         font.family: root.font
                         visible: searchInput.text.length === 0
@@ -237,7 +236,7 @@ Scope {
                         height: 34
                         radius: 8
                         color: delegateRoot.modelData.index === root.selectedIndex
-                               ? root.theme.bgSelected : "transparent"
+                               ? Theme.bgSelected : "transparent"
 
                         Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -265,7 +264,7 @@ Scope {
                                 Text {
                                     text: delegateRoot.modelData.entry.name
                                     color: delegateRoot.modelData.index === root.selectedIndex
-                                           ? root.theme.textPrimary : root.theme.textSecondary
+                                           ? Theme.textPrimary : Theme.textSecondary
                                     font.pixelSize: 13
                                     font.family: root.font
                                     font.bold: delegateRoot.modelData.index === root.selectedIndex
@@ -278,7 +277,7 @@ Scope {
 
                             Text {
                                 text: delegateRoot.modelData.index === root.activeIndex ? "●" : ""
-                                color: root.theme.accentPrimary
+                                color: Theme.accentPrimary
                                 font.pixelSize: 10
                                 font.family: root.font
                                 anchors.verticalCenter: parent.verticalCenter
@@ -297,7 +296,7 @@ Scope {
                     Text {
                         anchors.centerIn: parent
                         text: "No themes found"
-                        color: root.theme.textMuted
+                        color: Theme.textMuted
                         font.pixelSize: 13
                         font.family: root.font
                         visible: themeList.count === 0
@@ -308,7 +307,7 @@ Scope {
                 Rectangle {
                     Layout.fillWidth: true
                     height: 1
-                    color: root.theme.bgBorder
+                    color: Theme.bgBorder
                 }
 
                 RowLayout {
@@ -318,16 +317,16 @@ Scope {
                     Text {
                         Layout.fillWidth: true
                         text: {
-                            if (root.theme.mode === "wallpaper") {
-                                const name = root.theme.wallpaper
-                                    ? root.theme.wallpaper.split("/").pop()
+                            if (Theme.mode === "wallpaper") {
+                                const name = WallpaperService.currentWallpaper
+                                    ? WallpaperService.currentWallpaper.split("/").pop()
                                     : "no wallpaper";
                                 return name;
                             }
                             const entry = root.entries[root.activeIndex];
                             return entry ? entry.name : "";
                         }
-                        color: root.theme.textSecondary
+                        color: Theme.textSecondary
                         font.pixelSize: 11
                         font.family: root.font
                         elide: Text.ElideMiddle
@@ -336,10 +335,10 @@ Scope {
                     }
 
                     Text {
-                        text: root.theme.mode === "wallpaper"
-                              ? root.theme.appearance + " · matugen"
-                              : root.theme.appearance
-                        color: root.theme.textMuted
+                        text: Theme.mode === "wallpaper"
+                              ? Theme.appearance + " · matugen"
+                              : Theme.appearance
+                        color: Theme.textMuted
                         font.pixelSize: 11
                         font.family: root.font
 

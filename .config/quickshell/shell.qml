@@ -16,11 +16,11 @@ import "media"
 import "osd"
 
 Scope {
-  ThemeSwitcher { id: ts }
-  Bar { theme: ts.theme }
-  AppLauncher { theme: ts.theme }
-  NotificationPopup { theme: ts.theme }
-  WallpaperManager { theme: ts.theme }
-  MediaControl { theme: ts.theme }
-  OSD { theme: ts.theme }
+  ThemeSwitcher {}
+  Bar {}
+  AppLauncher {}
+  NotificationPopup {}
+  WallpaperManager {}
+  MediaControl {}
+  OSD {}
 }

@@ -1,4 +1,3 @@
-import qs.components
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -19,16 +18,23 @@ import "../theme-switcher"
 Scope {
     id: root
 
-    // the engine theme, handed over by shell.qml (AppLauncher { theme: ts.theme })
-    property var theme: Theme
-
     // The shell's own directory: the launcher state lives next to the
     // config, so a staged copy keeps its own state.
     readonly property string configDir: Quickshell.env("QS_CONFIG_DIR") || Quickshell.shellDir
     readonly property string stateDir: configDir + "/state"
 
+    // Launcher-owned presentation constants; the colors come from Theme.
+    readonly property real panelAlpha: 0.92
+    readonly property string fontFamily: "JetBrainsMono Nerd Font"
+    readonly property string iconFont: "JetBrainsMono Nerd Font"
+    readonly property int animMed: 200
+
+    function alpha(c, a) {
+        if (!c) return "transparent";
+        return Qt.rgba(c.r, c.g, c.b, a);
+    }
+
     Component.onCompleted: {
-        LauncherTheme.source = root.theme;
         mkdirStateDir.running = true;
     }
 
@@ -629,7 +635,7 @@ Scope {
                 x: Math.max(0, Math.min(win.width - width, baseX + cfg.offX))
                 y: Math.max(0, Math.min(win.height - height, baseY + cfg.offY))
                 property real t: cfg.animate ? 0 : 1
-                Behavior on t { NumberAnimation { duration: LauncherTheme.animMed; easing.type: Easing.OutQuad } }
+                Behavior on t { NumberAnimation { duration: root.animMed; easing.type: Easing.OutQuad } }
                 Component.onCompleted: { t = 1; input.forceActiveFocus(); }
                 opacity: t
                 width: root.s(cfg.width)
@@ -639,11 +645,11 @@ Scope {
                 // only enabled after the open fade-in so the initial layout settling doesn't animate
                 Behavior on height {
                     enabled: cfg.animate && card.t >= 1
-                    NumberAnimation { duration: LauncherTheme.animMed; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: root.animMed; easing.type: Easing.OutCubic }
                 }
                 radius: root.s(cfg.radius)
-                color: cfg.syncOpacity ? Qt.alpha(LauncherTheme.bg, LauncherTheme.bgAlpha) : LauncherTheme.bg
-                border.width: cfg.borderWidth; border.color: LauncherTheme.border
+                color: cfg.syncOpacity ? Qt.alpha(Theme.bgBase, root.panelAlpha) : Theme.bgBase
+                border.width: cfg.borderWidth; border.color: Theme.bgBorder
 
                 // drag from the card's padding and gaps; double-click resets to center
                 MouseArea {
@@ -664,7 +670,7 @@ Scope {
                     // ---- input bar ----
                     Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: root.s(cfg.inputH)
-                        radius: root.s(cfg.radius); color: LauncherTheme.alpha(LauncherTheme.accent, cfg.inputAlpha)
+                        radius: root.s(cfg.radius); color: root.alpha(Theme.accentPrimary, cfg.inputAlpha)
                         border.width: 1; border.color: "transparent"
                         MouseArea {
                             id: inputDrag
@@ -710,9 +716,9 @@ Scope {
                                     required property var modelData
                                     readonly property bool cur: cfg.calcDegrees === modelData.deg
                                     text: modelData.k
-                                    color: cur ? LauncherTheme.accent : LauncherTheme.textDim
+                                    color: cur ? Theme.accentPrimary : Theme.textMuted
                                     opacity: cur ? 1 : (angleMa.containsMouse ? 0.85 : 0.5)
-                                    font.family: LauncherTheme.fontFamily; font.pixelSize: root.s(9)
+                                    font.family: root.fontFamily; font.pixelSize: root.s(9)
                                     font.bold: cur; font.letterSpacing: 1
                                     MouseArea {
                                         id: angleMa
@@ -733,8 +739,8 @@ Scope {
                             anchors.rightMargin: root.s(15) + (root.mode === "calc" ? root.s(52) : 0)
                             spacing: root.s(12)
                             Text {
-                                text: root.modeGlyphs[root.mode]; color: LauncherTheme.accent; opacity: cfg.iconAlpha
-                                font.family: LauncherTheme.iconFont; font.pixelSize: root.s(14)
+                                text: root.modeGlyphs[root.mode]; color: Theme.accentPrimary; opacity: cfg.iconAlpha
+                                font.family: root.iconFont; font.pixelSize: root.s(14)
                                 Layout.alignment: Qt.AlignVCenter
                             }
                             Item {
@@ -743,8 +749,8 @@ Scope {
                                     id: input
                                     anchors.fill: parent; verticalAlignment: TextInput.AlignVCenter
                                     horizontalAlignment: cfg.centerInput ? TextInput.AlignHCenter : TextInput.AlignLeft
-                                    color: LauncherTheme.accent; selectionColor: LauncherTheme.accent; selectedTextColor: LauncherTheme.bg
-                                    font.family: LauncherTheme.fontFamily; font.pixelSize: root.s(13)
+                                    color: Theme.accentPrimary; selectionColor: Theme.accentPrimary; selectedTextColor: Theme.bgBase
+                                    font.family: root.fontFamily; font.pixelSize: root.s(13)
                                     clip: true; focus: true
                                     onTextChanged: root.typed(text)
                                     Keys.onPressed: e => {
@@ -774,8 +780,8 @@ Scope {
                                     anchors.fill: parent; verticalAlignment: Text.AlignVCenter
                                     horizontalAlignment: cfg.centerInput ? Text.AlignHCenter : Text.AlignLeft
                                     visible: input.text === "" && cfg.placeholder !== ""
-                                    text: cfg.placeholder; color: LauncherTheme.textDim
-                                    font.family: LauncherTheme.fontFamily; font.pixelSize: root.s(13)
+                                    text: cfg.placeholder; color: Theme.textMuted
+                                    font.family: root.fontFamily; font.pixelSize: root.s(13)
                                 }
                                 Connections {
                                     target: root
@@ -817,8 +823,8 @@ Scope {
                             readonly property bool isHistory: modelData.kind === "clip" || modelData.kind === "calchist"
                             width: list.cellWidth - card.gap; height: root.s(cfg.itemH)
                             radius: root.s(cfg.radius)
-                            color: selected ? LauncherTheme.alpha(LauncherTheme.accent, 0.10) : "transparent"
-                            border.width: selected ? 1 : 0; border.color: LauncherTheme.alpha(LauncherTheme.accent, 0.5)
+                            color: selected ? root.alpha(Theme.accentPrimary, 0.10) : "transparent"
+                            border.width: selected ? 1 : 0; border.color: root.alpha(Theme.accentPrimary, 0.5)
                             RowLayout {
                                 z: 1
                                 anchors.fill: parent; anchors.leftMargin: root.s(14); anchors.rightMargin: root.s(14)
@@ -839,27 +845,27 @@ Scope {
                                         anchors.fill: parent; source: iconImg
                                         visible: row.iconKind && cfg.iconColor === "accent"
                                         colorization: 1.0
-                                        colorizationColor: LauncherTheme.accent
+                                        colorizationColor: Theme.accentPrimary
                                         opacity: row.selected ? 1 : 0.5
                                     }
                                     Text {
                                         anchors.centerIn: parent; visible: !row.iconKind
-                                        text: row.modelData.glyph ?? ""; color: row.selected ? LauncherTheme.accent : LauncherTheme.textDim
-                                        font.family: LauncherTheme.iconFont; font.pixelSize: root.s(cfg.iconSize * 0.6)
+                                        text: row.modelData.glyph ?? ""; color: row.selected ? Theme.accentPrimary : Theme.textMuted
+                                        font.family: root.iconFont; font.pixelSize: root.s(cfg.iconSize * 0.6)
                                     }
                                 }
                                 Text {
                                     Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter
                                     text: row.modelData.title; elide: Text.ElideRight
-                                    color: row.selected || row.modelData.current ? LauncherTheme.accent : LauncherTheme.text
-                                    font.family: LauncherTheme.fontFamily; font.pixelSize: root.s(13)
+                                    color: row.selected || row.modelData.current ? Theme.accentPrimary : Theme.textPrimary
+                                    font.family: root.fontFamily; font.pixelSize: root.s(13)
                                     font.bold: row.modelData.current === true
                                 }
                                 Text {
                                     visible: (row.modelData.sub ?? "") !== ""
-                                    text: row.modelData.sub; color: LauncherTheme.textDim
+                                    text: row.modelData.sub; color: Theme.textMuted
                                     Layout.maximumWidth: parent.width * 0.4; elide: Text.ElideRight
-                                    font.family: LauncherTheme.fontFamily; font.pixelSize: root.s(11)
+                                    font.family: root.fontFamily; font.pixelSize: root.s(11)
                                 }
                                 Item {
                                     visible: row.isHistory
@@ -868,9 +874,9 @@ Scope {
                                     Text {
                                         anchors.centerIn: parent
                                         text: "\uea81"
-                                        color: trashMa.containsMouse ? LauncherTheme.accent : LauncherTheme.textDim
+                                        color: trashMa.containsMouse ? Theme.accentPrimary : Theme.textMuted
                                         opacity: trashMa.containsMouse ? 1 : (row.selected ? 0.8 : 0.35)
-                                        font.family: LauncherTheme.iconFont; font.pixelSize: root.s(13)
+                                        font.family: root.iconFont; font.pixelSize: root.s(13)
                                     }
                                     MouseArea {
                                         id: trashMa
@@ -896,7 +902,7 @@ Scope {
                         }
                         Text {
                             anchors.centerIn: parent; visible: root.results.length === 0
-                            color: LauncherTheme.textDim; font.family: LauncherTheme.fontFamily; font.pixelSize: root.s(12)
+                            color: Theme.textMuted; font.family: root.fontFamily; font.pixelSize: root.s(12)
                             text: root.mode === "clipboard"
                                   ? (root.clipOk ? "Clipboard history is empty" : "cliphist not found")
                                   : root.mode === "calc" ? "Type a calculation" : "No results"
@@ -922,14 +928,14 @@ Scope {
                                 Layout.preferredHeight: root.s(28)
                                 Rectangle {
                                     anchors.fill: parent; radius: root.s(cfg.radius)
-                                    color: keyMa.containsMouse ? LauncherTheme.alpha(LauncherTheme.accent2, 0.10) : "transparent"
+                                    color: keyMa.containsMouse ? root.alpha(Theme.accentCyan, 0.10) : "transparent"
                                 }
                                 Text {
                                     anchors.centerIn: parent
                                     text: root.keyLabels[key.modelData] ?? key.modelData
-                                    color: key.accent ? LauncherTheme.accent2 : LauncherTheme.text
+                                    color: key.accent ? Theme.accentCyan : Theme.textPrimary
                                     opacity: keyMa.containsMouse ? 1 : 0.8
-                                    font.family: LauncherTheme.fontFamily
+                                    font.family: root.fontFamily
                                     font.pixelSize: root.s(14)
                                 }
                                 MouseArea {
@@ -959,14 +965,14 @@ Scope {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.modeGlyphs[tab.modelData]
-                                        color: tab.cur ? LauncherTheme.accent : LauncherTheme.textDim
-                                        font.family: LauncherTheme.iconFont; font.pixelSize: root.s(9)
+                                        color: tab.cur ? Theme.accentPrimary : Theme.textMuted
+                                        font.family: root.iconFont; font.pixelSize: root.s(9)
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.modeLabels[tab.modelData]
-                                        color: tab.cur ? LauncherTheme.accent : LauncherTheme.textDim
-                                        font.family: LauncherTheme.fontFamily; font.pixelSize: root.s(9)
+                                        color: tab.cur ? Theme.accentPrimary : Theme.textMuted
+                                        font.family: root.fontFamily; font.pixelSize: root.s(9)
                                         font.letterSpacing: 1
                                     }
                                     // extra info: number of results in the active tab
@@ -974,8 +980,8 @@ Scope {
                                         visible: tab.cur
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "\u00b7 " + root.results.length
-                                        color: LauncherTheme.textDim
-                                        font.family: LauncherTheme.fontFamily; font.pixelSize: root.s(9)
+                                        color: Theme.textMuted
+                                        font.family: root.fontFamily; font.pixelSize: root.s(9)
                                     }
                                 }
                                 MouseArea {

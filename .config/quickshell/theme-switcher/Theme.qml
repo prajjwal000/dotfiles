@@ -14,7 +14,8 @@ import qs.wallpaper
  *   - a palette comes from a preset (presets.json) or from the wallpaper
  *     (matugen), and it is a pure function of that source: the same wallpaper
  *     always produces the same palette
- *   - the palette is applied in memory (instant) and pushed to hyprland
+ *   - the palette is applied in memory (instant) and written to hyprland's
+ *     theme-borders.lua, which hyprland's config watcher reloads
  *
  * Two palettes can be alive at the same time:
  *   - palette         the committed theme
@@ -23,8 +24,8 @@ import qs.wallpaper
  * still restores exactly what was there before.
  *
  * State lives next to the shell, in the quickshell config dir:
- *   - theme.conf        the theme state (mode, preset, wallpaper, palette)
- *   - hypr-theme.conf   the slice the compositor needs (border colors)
+ *   - theme.conf        the theme state (mode, preset, palette)
+ * The compositor gets its slice in ~/.config/hypr/theme-borders.lua.
  */
 
 Singleton {
@@ -40,8 +41,12 @@ Singleton {
     readonly property string configDir: Quickshell.env("QS_CONFIG_DIR") || Quickshell.shellDir
     readonly property string presetsPath: configDir + "/presets.json"
     readonly property string themeConfPath: configDir + "/theme.conf"
-    readonly property string hyprThemeConfPath: configDir + "/hypr-theme.conf"
     readonly property string wallpaperConfPath: configDir + "/wallpaper.conf"
+
+    // The compositor's generated module. It lives with the other hyprland
+    // files; hyprland reloads its config when this file changes.
+    readonly property string hyprThemePath: Quickshell.env("QS_HYPR_THEME_PATH")
+        || (Quickshell.env("XDG_CONFIG_HOME") || root.home + "/.config") + "/hypr/theme-borders.lua"
 
     // ------------------------------------------------------------------
     // The vocabulary
@@ -63,7 +68,6 @@ Singleton {
         "fgFaint":       "#7982a9",
         "accent":        "#7aa2f7",
         "accentAlt":     "#7dcfff",
-        "onAccent":      "#16161e",
         "border":        "#292e42",
         "ok":            "#9ece6a",
         "warn":          "#ff9e64",
@@ -79,12 +83,10 @@ Singleton {
     property string mode: "preset"                 // "preset" | "wallpaper"
     property string presetName: "default"
     property var wallpaperPalette: root.defaultPalette  // last palette from the wallpaper
-    property string wallpaper: ""
-    property string wallpaperKind: "image"         // "image" | "video"
     property var themes: []                        // the presets, for the picker
     property int currentIndex: 0
     property bool ready: false
-    property string lastError: ""
+    property string knownWallpaper: ""             // the last wallpaper.conf value seen
 
     // What everything on screen actually uses.
     readonly property var displayPalette: root.previewPalette || root.palette
@@ -109,7 +111,6 @@ Singleton {
     readonly property color accentGreen:  root.displayPalette.ok
     readonly property color accentOrange: root.displayPalette.warn
     readonly property color accentRed:    root.displayPalette.error
-    readonly property color onAccent:     root.displayPalette.onAccent
 
     readonly property color urgencyLow:      root.textMuted
     readonly property color urgencyNormal:   root.accentPrimary
@@ -122,10 +123,6 @@ Singleton {
     // it is read off the background, so previewing a theme shows the right
     // one without anybody having to keep two things in sync.
     readonly property string appearance: root.luminance(root.displayPalette.bg) > 0.5 ? "light" : "dark"
-
-    readonly property int count: root.themes.length
-    readonly property string currentName: root.presetName
-    readonly property string currentFamily: root.mode === "wallpaper" ? "wallpaper" : "presets"
 
     // ------------------------------------------------------------------
     // Palette helpers
@@ -187,7 +184,6 @@ Singleton {
             "fgFaint":       pick("outline_variant", d.fgFaint),
             "accent":        pick("primary", d.accent),
             "accentAlt":     pick("secondary", d.accentAlt),
-            "onAccent":      pick("on_primary", d.onAccent),
             "border":        pick("outline_variant", d.border)
             // ok / warn / error stay semantic: a wallpaper has no "success".
         };
@@ -197,10 +193,7 @@ Singleton {
     // themable through the still frame the wallpaper service already keeps in
     // its thumbnail cache.
     function sourceForWallpaper(path) {
-        const p = (path || "").toLowerCase();
-        const isVideo = p.endsWith(".mp4") || p.endsWith(".mkv")
-                     || p.endsWith(".webm") || p.endsWith(".mov");
-        if (isVideo)
+        if (WallpaperService.isVideo(path))
             return WallpaperService.thumbFor(path) || "";
         return path || "";
     }
@@ -216,12 +209,10 @@ Singleton {
 
         const source = root.sourceForWallpaper(path);
         if (!source) {
-            root.lastError = "no still frame for " + path;
+            console.warn("theme: no still frame for " + path);
             return;
         }
 
-        root.wallpaper = path;
-        root.lastError = "";
         matugenProc.command = ["matugen", "image", source.toString(),
                                "-m", "smart",
                                "-t", "scheme-tonal-spot",
@@ -235,7 +226,7 @@ Singleton {
         try {
             json = JSON.parse(text);
         } catch (e) {
-            root.lastError = "matugen returned invalid JSON";
+            console.warn("theme: matugen returned invalid JSON");
             return;
         }
         root.applyPalette(root.fromMatugen(json), "wallpaper");
@@ -251,14 +242,14 @@ Singleton {
         if (source === "wallpaper")
             root.wallpaperPalette = pal;
         root.previewPalette = null;
-        root.pushToHyprland();
+        root.saveHyprTheme();
         root.saveState();
     }
 
     function applyPreset(name) {
         const preset = root.presets[name];
         if (!preset) {
-            root.lastError = "no such preset: " + name;
+            console.warn("theme: no such preset: " + name);
             return false;
         }
         root.mode = "preset";
@@ -276,8 +267,9 @@ Singleton {
     function setMode(newMode) {
         if (newMode === "wallpaper") {
             root.mode = "wallpaper";
-            if (root.wallpaper)
-                root.generateFromWallpaper(root.wallpaper);
+            const current = WallpaperService.currentWallpaper || root.knownWallpaper;
+            if (current)
+                root.generateFromWallpaper(current);
             else
                 root.saveState();
         } else {
@@ -286,20 +278,10 @@ Singleton {
         }
     }
 
-    // Called by the wallpaper service when a wallpaper is applied.
-    function setWallpaper(path, kind) {
-        root.wallpaper = path || "";
-        root.wallpaperKind = kind || root.kindOf(root.wallpaper);
-        if (root.mode === "wallpaper" && root.wallpaper)
-            root.generateFromWallpaper(root.wallpaper);
-        else
-            root.saveState();
-    }
-
-    function kindOf(path) {
-        const p = (path || "").toLowerCase();
-        return p.endsWith(".mp4") || p.endsWith(".mkv") || p.endsWith(".webm")
-            || p.endsWith(".mov") ? "video" : "image";
+    // wallpaper.conf changed: regenerate when the theme follows the wallpaper.
+    function setWallpaper(path) {
+        if (root.mode === "wallpaper" && path)
+            root.generateFromWallpaper(path);
     }
 
     // ------------------------------------------------------------------
@@ -327,47 +309,27 @@ Singleton {
     // Hyprland
     // ------------------------------------------------------------------
 
-    function pushToHyprland() {
+    // The whole border module is written in place: hyprland watches the
+    // required file with inotify (IN_CLOSE_WRITE), so closing the write
+    // reloads its config and the new borders apply at runtime. Nothing is
+    // pushed over IPC.
+    function saveHyprTheme() {
         const active1 = root.rgbaHex(root.palette.accent);
         const active2 = root.rgbaHex(root.palette.accentAlt);
         const inactive = root.rgbaHex(root.palette.border);
 
-        // hyprctl keyword is gone in hyprland 0.57; the runtime change is
-        // hl.config, and a gradient is a table -- not a "a b 45deg" string.
-        const lua = 'hl.config({ general = { col = { active_border = { colors = {"'
-                    + active1 + '", "' + active2 + '"}, angle = 45 }, inactive_border = "'
-                    + inactive + '" } } })';
-        hyprPush.command = ["hyprctl", "eval", lua];
-        hyprPush.running = true;
+        const lua = "-- Generated by the theme engine. Hyprland reloads the config when this file changes.\n"
+                  + "return {\n"
+                  + "    active = { colors = { \"" + active1 + "\", \"" + active2 + "\" }, angle = 45 },\n"
+                  + "    inactive = \"" + inactive + "\",\n"
+                  + "}\n";
 
-        // The same colors, for the next hyprland start (theme-borders.lua
-        // reads this file).
-        const lines = "active1=" + active1 + "\n"
-                    + "active2=" + active2 + "\n"
-                    + "angle=45\n"
-                    + "inactive=" + inactive + "\n";
-        hyprConf.command = ["sh", "-c",
-            "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"",
-            "sh", root.hyprThemeConfPath, lines];
-        hyprConf.running = true;
-    }
-
-    // ------------------------------------------------------------------
-    // Wallpaper
-    // ------------------------------------------------------------------
-
-    function restoreWallpaper() {
-        if (!root.wallpaper) return;
-        if (root.wallpaperKind === "video") {
-            wallpaperProc.command = ["sh", "-c",
-                "pkill -x mpvpaper >/dev/null 2>&1; "
-                + "setsid -f mpvpaper -o \"no-audio loop hwdec=auto\" '*' \"$1\"",
-                "sh", root.wallpaper];
-        } else {
-            wallpaperProc.command = ["sh", "-c",
-                "awww img \"$1\" --transition-type none", "sh", root.wallpaper];
-        }
-        wallpaperProc.running = true;
+        hyprThemeWriter.command = ["sh", "-c",
+            "f=\"$1\"; mkdir -p \"$(dirname \"$f\")\"; "
+            + "if [ -f \"$f\" ] && printf '%s' \"$2\" | cmp -s - \"$f\"; then exit 0; fi; "
+            + "printf '%s' \"$2\" > \"$f\"",
+            "sh", root.hyprThemePath, lua];
+        hyprThemeWriter.running = true;
     }
 
     // ------------------------------------------------------------------
@@ -381,8 +343,6 @@ Singleton {
         const json = JSON.stringify({
             "mode": root.mode,
             "preset": root.presetName,
-            "wallpaper": root.wallpaper,
-            "wallpaperKind": root.wallpaperKind,
             "palette": root.palette
         });
         stateWriter.command = ["sh", "-c",
@@ -392,6 +352,7 @@ Singleton {
     }
 
     function loadState() {
+        root.knownWallpaper = root.wallpaperFile;
         const st = stateView.text();
         let data = null;
         if (st && st.trim().length > 0) {
@@ -410,20 +371,17 @@ Singleton {
 
         root.mode = data.mode === "wallpaper" ? "wallpaper" : "preset";
         root.presetName = data.preset || "default";
-        root.wallpaper = data.wallpaper || "";
-        root.wallpaperKind = data.wallpaperKind || "image";
 
         if (root.mode === "wallpaper" && data.palette) {
             // the palette was stored, so login does not need matugen
             root.palette = root.merged(data.palette);
             root.wallpaperPalette = root.palette;
-            root.pushToHyprland();
+            root.saveHyprTheme();
         } else {
             root.applyPreset(root.presetName);
         }
 
         root.ready = true;
-        root.restoreWallpaper();
     }
 
     // ------------------------------------------------------------------
@@ -459,27 +417,17 @@ Singleton {
             onStreamFinished: root.onMatugenOutput(text)
         }
         stderr: StdioCollector {
-            onStreamFinished: if (text.trim().length) root.lastError = text.trim()
+            onStreamFinished: if (text.trim().length) console.warn("theme: " + text.trim())
         }
     }
 
     Process {
-        id: hyprPush
-        running: false
-    }
-
-    Process {
-        id: hyprConf
+        id: hyprThemeWriter
         running: false
     }
 
     Process {
         id: stateWriter
-        running: false
-    }
-
-    Process {
-        id: wallpaperProc
         running: false
     }
 
@@ -491,31 +439,21 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound)
-                root.lastError = "presets.json not found at " + root.presetsPath;
-        }
     }
 
-    // The theme state, written with setText() and read once at startup.
+    // The theme state, written by saveState() and read once at startup.
     FileView {
         id: stateView
         path: root.themeConfPath
         blockLoading: true
         printErrors: false
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound) {
-                // no state yet: start from the default preset
-                root.ready = true;
-                root.applyPreset(root.presetName);
-            }
-        }
     }
 
     // The wallpaper picker writes wallpaper.conf; the engine follows it.
     FileView {
         id: wallpaperView
         path: root.wallpaperConfPath
+        blockLoading: true
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -527,7 +465,7 @@ Singleton {
         try {
             return JSON.parse(t);
         } catch (e) {
-            root.lastError = "malformed presets.json";
+            console.warn("theme: malformed presets.json");
             return {};
         }
     }
@@ -535,18 +473,11 @@ Singleton {
     readonly property string wallpaperFile: wallpaperView.text().trim()
 
     onWallpaperFileChanged: {
-        if (!root.ready) return;            // the engine state is authoritative
-        if (root.wallpaperFile !== "" && root.wallpaperFile !== root.wallpaper)
-            root.setWallpaper(root.wallpaperFile, root.kindOf(root.wallpaperFile));
-    }
-
-    // The wallpaper service tells us directly when a wallpaper is applied.
-    Connections {
-        target: WallpaperService
-        function onWallpaperChanged(path) {
-            if (!path || path === root.wallpaper) return;
-            root.setWallpaper(path, root.kindOf(path));
-        }
+        if (!root.ready) return;
+        const path = root.wallpaperFile;
+        if (path === "" || path === root.knownWallpaper) return;
+        root.knownWallpaper = path;
+        root.setWallpaper(path);
     }
 
     Component.onCompleted: root.loadState()

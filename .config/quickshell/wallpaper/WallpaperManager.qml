@@ -8,7 +8,6 @@ import "../theme-switcher"
 
 Scope {
   id: root
-  property var theme: Theme
   property string font: "JetBrainsMono Nerd Font Propo"
 
   IpcHandler {
@@ -74,7 +73,6 @@ Scope {
 
   Carousel {
     id: picker
-    theme: root.theme
     font: root.font
     title: "WALLPAPERS"
     model: root.pickerModel

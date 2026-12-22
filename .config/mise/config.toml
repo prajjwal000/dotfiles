@@ -29,7 +29,7 @@
 # theme engine + wallpapers
 "pacman:matugen" = "latest"                 # the theme engine's only external call
 "pacman:awww" = "latest"                    # wallpaper transitions
-"pacman:mpvpaper" = "latest"                # video wallpapers
+"aur:mpvpaper" = "latest"                   # video wallpapers (AUR; needs paru)
 "pacman:ffmpeg" = "latest"                  # video -> still frame for theming
 
 # shell + editor + launcher deps
@@ -68,16 +68,38 @@ enabled = true
 "~/Pictures/Wallpapers" = { source = "../../Pictures/Wallpapers", mode = "copy" }
 
 # ---------------------------------------------------------------------------
+# Bootstrap hooks
+# ---------------------------------------------------------------------------
+
+# The AUR packages below need an AUR helper before the packages phase. This
+# hook builds paru (and the build tools it needs) only when paru is missing.
+[bootstrap.hooks.pre-packages]
+description = "Install paru (AUR helper) before AUR packages"
+run = '''
+if ! command -v paru >/dev/null 2>&1; then
+  if [ "$(id -u)" -eq 0 ]; then
+    echo "paru must be built as a non-root user" >&2
+    exit 1
+  fi
+  sudo pacman -S --needed --noconfirm -- base-devel git
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' 0
+  git clone --depth 1 https://aur.archlinux.org/paru.git "$tmp/paru"
+  (cd "$tmp/paru" && makepkg -si --noconfirm)
+fi
+'''
+
+# ---------------------------------------------------------------------------
 # Bootstrap task (runs last, every time — must be idempotent)
 # ---------------------------------------------------------------------------
-#
-# [tasks.bootstrap]
-# description = "Install the Hyprland scroll overview plugin"
-# run = """
-# set -eu
-#
-# # Hyprland plugin: scroll overview (hyprpm).
-# hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git || true
-# hyprpm enable scrolloverview || true
-# hyprpm update || true
-# """
+
+[tasks.bootstrap]
+description = "Install the Hyprland scroll overview plugin"
+run = """
+set -eu
+
+# Hyprland plugin: scroll overview (hyprpm).
+hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git || true
+hyprpm enable scrolloverview || true
+hyprpm update || true
+"""

@@ -9,7 +9,6 @@ import "../theme-switcher"
 
 Scope {
   id: root
-  property var theme: Theme
   property string font: "JetBrainsMono Nerd Font Propo"
 
   property var activePlayer: {
@@ -76,7 +75,7 @@ Scope {
 
         Rectangle {
           anchors.fill: parent
-          color: root.theme.bgOverlay
+          color: Theme.bgOverlay
         }
       }
 
@@ -86,8 +85,8 @@ Scope {
         width: 420
         height: contentCol.implicitHeight + 48
         radius: 16
-        color: root.theme.bgBase
-        border.color: root.theme.bgBorder
+        color: Theme.bgBase
+        border.color: Theme.bgBorder
         border.width: 1
 
         MouseArea {
@@ -111,7 +110,7 @@ Scope {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignHCenter
             text: "  No media playing"
-            color: root.theme.textMuted
+            color: Theme.textMuted
             font.pixelSize: 15
             font.family: root.font
             horizontalAlignment: Text.AlignHCenter
@@ -129,7 +128,7 @@ Scope {
               Layout.preferredWidth: 120
               Layout.preferredHeight: 120
               radius: 12
-              color: root.theme.bgSurface
+              color: Theme.bgSurface
               clip: true
 
               Image {
@@ -148,7 +147,7 @@ Scope {
               Text {
                 anchors.centerIn: parent
                 text: "󰎆"
-                color: root.theme.textMuted
+                color: Theme.textMuted
                 font.pixelSize: 40
                 font.family: root.font
                 visible: !root.activePlayer || root.activePlayer.trackArtUrl === ""
@@ -162,7 +161,7 @@ Scope {
 
               Text {
                 text: root.activePlayer ? root.activePlayer.trackTitle : ""
-                color: root.theme.textPrimary
+                color: Theme.textPrimary
                 font.pixelSize: 15
                 font.family: root.font
                 font.bold: true
@@ -175,7 +174,7 @@ Scope {
 
               Text {
                 text: root.activePlayer ? root.activePlayer.trackArtist : ""
-                color: root.theme.textSecondary
+                color: Theme.textSecondary
                 font.pixelSize: 14
                 font.family: root.font
                 elide: Text.ElideRight
@@ -188,7 +187,7 @@ Scope {
 
               Text {
                 text: root.activePlayer ? root.activePlayer.trackAlbum : ""
-                color: root.theme.textMuted
+                color: Theme.textMuted
                 font.pixelSize: 13
                 font.family: root.font
                 elide: Text.ElideRight
@@ -208,7 +207,7 @@ Scope {
                   const name = root.activePlayer.identity || "";
                   return name !== "" ? "  " + name : "";
                 }
-                color: root.theme.textMuted
+                color: Theme.textMuted
                 font.pixelSize: 12
                 font.family: root.font
                 visible: text !== ""
@@ -227,7 +226,7 @@ Scope {
               Layout.fillWidth: true
               height: 6
               radius: 3
-              color: root.theme.bgSurface
+              color: Theme.bgSurface
 
               Accessible.role: Accessible.ProgressBar
               Accessible.name: "Playback progress"
@@ -238,7 +237,7 @@ Scope {
                   : 0
                 height: parent.height
                 radius: 3
-                color: root.theme.accentPrimary
+                color: Theme.accentPrimary
 
                 Behavior on width {
                   NumberAnimation { duration: 200 }
@@ -263,7 +262,7 @@ Scope {
 
               Text {
                 text: formatTime(root.activePlayer ? root.activePlayer.position : 0)
-                color: root.theme.textMuted
+                color: Theme.textMuted
                 font.pixelSize: 11
                 font.family: root.font
               }
@@ -272,7 +271,7 @@ Scope {
 
               Text {
                 text: formatTime(root.activePlayer ? root.activePlayer.length : 0)
-                color: root.theme.textMuted
+                color: Theme.textMuted
                 font.pixelSize: 11
                 font.family: root.font
               }
@@ -290,7 +289,7 @@ Scope {
               width: 40
               height: 40
               radius: 20
-              color: prevHover.containsMouse ? root.theme.bgHover : "transparent"
+              color: prevHover.containsMouse ? Theme.bgHover : "transparent"
 
               Accessible.role: Accessible.Button
               Accessible.name: "Previous track"
@@ -298,7 +297,7 @@ Scope {
               Text {
                 anchors.centerIn: parent
                 text: "󰒮"
-                color: root.theme.textPrimary
+                color: Theme.textPrimary
                 font.pixelSize: 20
                 font.family: root.font
               }
@@ -317,7 +316,7 @@ Scope {
               width: 48
               height: 48
               radius: 24
-              color: root.theme.accentPrimary
+              color: Theme.accentPrimary
 
               Accessible.role: Accessible.Button
               Accessible.name: root.activePlayer && root.activePlayer.isPlaying ? "Pause" : "Play"
@@ -325,7 +324,7 @@ Scope {
               Text {
                 anchors.centerIn: parent
                 text: root.activePlayer && root.activePlayer.isPlaying ? "󰏤" : "󰐊"
-                color: root.theme.bgBase
+                color: Theme.bgBase
                 font.pixelSize: 24
                 font.family: root.font
               }
@@ -342,7 +341,7 @@ Scope {
               width: 40
               height: 40
               radius: 20
-              color: nextHover.containsMouse ? root.theme.bgHover : "transparent"
+              color: nextHover.containsMouse ? Theme.bgHover : "transparent"
 
               Accessible.role: Accessible.Button
               Accessible.name: "Next track"
@@ -350,7 +349,7 @@ Scope {
               Text {
                 anchors.centerIn: parent
                 text: "󰒭"
-                color: root.theme.textPrimary
+                color: Theme.textPrimary
                 font.pixelSize: 20
                 font.family: root.font
               }
@@ -374,7 +373,7 @@ Scope {
             Text {
               text: root.activePlayer && root.activePlayer.volume <= 0 ? "󰖁" :
                     root.activePlayer && root.activePlayer.volume < 0.5 ? "󰖀" : "󰕾"
-              color: root.theme.textMuted
+              color: Theme.textMuted
               font.pixelSize: 16
               font.family: root.font
             }
@@ -383,7 +382,7 @@ Scope {
               Layout.fillWidth: true
               height: 4
               radius: 2
-              color: root.theme.bgSurface
+              color: Theme.bgSurface
 
               Accessible.role: Accessible.ProgressBar
               Accessible.name: "Volume: " + Math.round((root.activePlayer ? root.activePlayer.volume : 0) * 100) + "%"
@@ -392,7 +391,7 @@ Scope {
                 width: root.activePlayer ? parent.width * Math.min(root.activePlayer.volume, 1.0) : 0
                 height: parent.height
                 radius: 2
-                color: root.theme.accentCyan
+                color: Theme.accentCyan
               }
 
               MouseArea {
@@ -408,7 +407,7 @@ Scope {
 
             Text {
               text: Math.round((root.activePlayer ? root.activePlayer.volume : 0) * 100) + "%"
-              color: root.theme.textMuted
+              color: Theme.textMuted
               font.pixelSize: 11
               font.family: root.font
             }

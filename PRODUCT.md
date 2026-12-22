@@ -23,14 +23,15 @@ A declarative machine definition and a purpose-built QML shell share one semanti
 - Arch Linux with Hyprland (0.57+ Lua config), Quickshell, SDDM, Ghostty, Fish, Neovim.
 - `mise` is a one-shot bootstrap tool; after setup it is not needed in the session. The dotfiles are copied into place (`~/.config/*`, `~/Pictures/Wallpapers`).
 - External tools the shell relies on: matugen, awww, mpvpaper, ffmpeg, cliphist, wl-clipboard, playerctl, brightnessctl, NetworkManager.
-- Runtime state lives in the shell's own config dir (`~/.config/quickshell/`): `theme.conf` (theme state), `hypr-theme.conf` (the border colors the compositor reads), `wallpaper.conf`, `bar.conf`, `state/launcher-state.json`.
+- Runtime state lives in the shell's own config dir (`~/.config/quickshell/`): `theme.conf` (theme state), `wallpaper.conf`, `bar.conf`, `state/launcher-state.json`; the generated Hyprland module is `~/.config/hypr/theme-borders.lua`.
 - IPC is performed with `qs ipc call <target> <method>`; `QS_CONFIG_PATH` / `QS_CONFIG_DIR` support staged copies for testing.
 
 ## Capabilities and Constraints
 
 - **Bootstrap:** `mise/config.toml` declares packages, services (SDDM enabled but never started during setup), copied dotfiles, and the Hyprland scroll-overview plugin.
-- **Theme engine (`theme-switcher/Theme.qml`):** singleton with one semantic palette of fourteen roles (`bg`, `surface`, `fg`, `accent`, `border`, `ok`, …), always merged onto a complete default; preset palettes in `presets.json`; wallpaper palettes generated with matugen; light/dark appearance inferred from the background luminance; consumed live by Quickshell in memory and by Hyprland via `hyprctl eval 'hl.config(...)'`. The palette is a pure function of its source, so the same wallpaper always yields the same palette.
-- **Hyprland theme (`hypr/theme-borders.lua`):** a required Lua module that reads the border colors the engine persisted, so the borders of the current theme survive a reload or a reboot.
+- **Theme engine (`theme-switcher/Theme.qml`):** singleton with one semantic palette of fourteen roles (`bg`, `surface`, `fg`, `accent`, `border`, `ok`, …), always merged onto a complete default; preset palettes in `presets.json`; wallpaper palettes generated with matugen; light/dark appearance inferred from the background luminance; consumed live by Quickshell in memory and by Hyprland through the watched `~/.config/hypr/theme-borders.lua` module the engine writes. The palette is a pure function of its source, so the same wallpaper always yields the same palette.
+- **Hyprland theme (`hyprland.lua` + generated `theme-borders.lua`):** a required Lua module written by the engine and reloaded by Hyprland's config watcher, so the borders of the current theme apply live and survive a reload or a reboot.
+- **Wallpaper service (`wallpaper/WallpaperService.qml`):** owns `wallpaper.conf`, applies image/video wallpapers and restores the saved one at startup; the theme engine only follows `wallpaper.conf`.
 - **Shell surfaces:** bar (pill or strip style, clock, network picker), app launcher (apps, clipboard, calculator), wallpaper carousel picker (3D strip, looping, category rail, ffmpeg thumbnail cache), theme picker (one list: wallpaper first, then the presets, with live desktop preview), notifications, media control, OSD.
 - **Wallpapers:** image and video; videos become live wallpapers; 4K source images are handled through a 500px thumbnail cache under `~/.cache/quickshell/thumbs/`; nothing is decoded while the picker is closed.
 - **Keybinds:** `Super + D` launcher, `Super + W` wallpaper picker, `Super + T` theme picker, `Super + B` toggle bar.

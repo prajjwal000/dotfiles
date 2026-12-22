@@ -9,7 +9,6 @@ import "../theme-switcher"
 
 Scope {
     id: root
-    property var theme: Theme
     property string font: "JetBrainsMono Nerd Font Propo"
 
     IpcHandler {
@@ -73,9 +72,9 @@ Scope {
                         Layout.fillWidth: true
                         Layout.preferredHeight: cardContent.implicitHeight + 24
                         radius: 12
-                        color: root.theme.bgBase
-                        border.color: modelData.urgency === NotificationUrgency.Critical ? root.theme.urgencyCritical :
-                                      modelData.urgency === NotificationUrgency.Low     ? root.theme.urgencyLow     : root.theme.bgBorder
+                        color: Theme.bgBase
+                        border.color: modelData.urgency === NotificationUrgency.Critical ? Theme.urgencyCritical :
+                                      modelData.urgency === NotificationUrgency.Low     ? Theme.urgencyLow     : Theme.bgBorder
                         border.width: 1
                         clip: true
 
@@ -105,8 +104,8 @@ Scope {
                             anchors.left: parent.left
                             anchors.leftMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
-                            color: notifCard.modelData.urgency === NotificationUrgency.Critical ? root.theme.urgencyCritical :
-                                   notifCard.modelData.urgency === NotificationUrgency.Low      ? root.theme.urgencyLow      : root.theme.urgencyNormal
+                            color: notifCard.modelData.urgency === NotificationUrgency.Critical ? Theme.urgencyCritical :
+                                   notifCard.modelData.urgency === NotificationUrgency.Low      ? Theme.urgencyLow      : Theme.urgencyNormal
                         }
 
                         ColumnLayout {
@@ -149,7 +148,7 @@ Scope {
                                             return "󰂚";
                                         }
                                         color: notifCard.modelData.urgency === NotificationUrgency.Critical
-                                               ? root.theme.urgencyCritical : root.theme.urgencyNormal
+                                               ? Theme.urgencyCritical : Theme.urgencyNormal
                                         font.pixelSize: 15
                                         font.family: root.font
                                     }
@@ -157,7 +156,7 @@ Scope {
 
                                 Text {
                                     text: notifCard.modelData.appName || "Notification"
-                                    color: root.theme.textMuted
+                                    color: Theme.textMuted
                                     font.pixelSize: 12
                                     font.family: root.font
                                     Layout.alignment: Qt.AlignVCenter
@@ -169,7 +168,7 @@ Scope {
                                     width: 20
                                     height: 20
                                     radius: 10
-                                    color: closeHover.containsMouse ? root.theme.bgBorder : "transparent"
+                                    color: closeHover.containsMouse ? Theme.bgBorder : "transparent"
                                     Layout.alignment: Qt.AlignVCenter
                                     Accessible.role: Accessible.Button
                                     Accessible.name: "Dismiss notification"
@@ -177,7 +176,7 @@ Scope {
                                     Text {
                                         anchors.centerIn: parent
                                         text: "󰅖"
-                                        color: closeHover.containsMouse ? root.theme.accentRed : root.theme.textMuted
+                                        color: closeHover.containsMouse ? Theme.accentRed : Theme.textMuted
                                         font.pixelSize: 13
                                         font.family: root.font
                                     }
@@ -194,7 +193,7 @@ Scope {
 
                             Text {
                                 text: notifCard.modelData.summary
-                                color: root.theme.textPrimary
+                                color: Theme.textPrimary
                                 font.pixelSize: 14
                                 font.family: root.font
                                 font.bold: true
@@ -210,7 +209,7 @@ Scope {
 
                                 Text {
                                     text: notifCard.modelData.body
-                                    color: root.theme.textSecondary
+                                    color: Theme.textSecondary
                                     font.pixelSize: 13
                                     font.family: root.font
                                     wrapMode: Text.Wrap
@@ -254,7 +253,7 @@ Scope {
                                         Layout.preferredHeight: 26
                                         Layout.preferredWidth: actionText.width + 16
                                         radius: 6
-                                        color: actionHover.containsMouse ? root.theme.bgBorder : root.theme.bgSurface
+                                        color: actionHover.containsMouse ? Theme.bgBorder : Theme.bgSurface
 
                                         Behavior on color {
                                             ColorAnimation { duration: 100 }
@@ -267,7 +266,7 @@ Scope {
                                             id: actionText
                                             anchors.centerIn: parent
                                             text: actionBtn.modelData.text || ""
-                                            color: root.theme.accentPrimary
+                                            color: Theme.accentPrimary
                                             font.pixelSize: 12
                                             font.family: root.font
                                         }
@@ -287,7 +286,7 @@ Scope {
                                 Layout.fillWidth: true
                                 height: 2
                                 radius: 1
-                                color: root.theme.bgSurface
+                                color: Theme.bgSurface
                                 Layout.topMargin: 2
                                 visible: notifCard.modelData.urgency !== NotificationUrgency.Critical
 
@@ -297,7 +296,7 @@ Scope {
                                     width: parent.width
                                     radius: 1
                                     color: notifCard.modelData.urgency === NotificationUrgency.Critical
-                                           ? root.theme.urgencyCritical : root.theme.urgencyNormal
+                                           ? Theme.urgencyCritical : Theme.urgencyNormal
                                     opacity: 0.6
 
                                     SequentialAnimation {

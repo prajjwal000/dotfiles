@@ -30,7 +30,6 @@ import "../theme-switcher"
 Scope {
     id: root
 
-    property var theme: Theme
     property string font: "JetBrainsMono Nerd Font"
 
     // list of { path: String, label: String, sublabel: String, animated: bool }
@@ -428,7 +427,7 @@ Scope {
                                 anchors.centerIn: parent
                                 visible: content.isVideo
                                 text: "󰍞"
-                                color: root.theme.textPrimary
+                                color: Theme.textPrimary
                                 font.pixelSize: 26 * root.ui
                                 font.family: root.font
                             }
@@ -441,7 +440,7 @@ Scope {
                         radius: 6
                         color: "transparent"
                         border.width: delegateItem.cellActive ? 2 : 0
-                        border.color: root.theme.accentPrimary
+                        border.color: Theme.accentPrimary
                         visible: delegateItem.cellActive
                     }
 
@@ -451,7 +450,7 @@ Scope {
                         anchors.bottom: parent.bottom
                         anchors.margins: 6 * root.ui
                         text: content.item && content.item.label !== undefined ? content.item.label : ""
-                        color: root.theme.textPrimary
+                        color: Theme.textPrimary
                         font.pixelSize: 12 * root.ui
                         font.family: root.font
                         elide: Text.ElideRight
@@ -497,7 +496,7 @@ Scope {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.title
-                color: root.theme.textPrimary
+                color: Theme.textPrimary
                 font.pixelSize: 20 * root.ui
                 font.family: root.font
                 font.bold: true
@@ -508,7 +507,7 @@ Scope {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.model.length + (root.model.length === 1 ? " item" : " items")
-                color: root.theme.textMuted
+                color: Theme.textMuted
                 font.pixelSize: 13 * root.ui
                 font.family: root.font
             }
@@ -547,7 +546,7 @@ Scope {
                     transformOrigin: Item.Center
                     scale: selected ? 1.2 : 1
                     opacity: selected ? 1 : 0.55
-                    color: root.theme.textPrimary
+                    color: Theme.textPrimary
                     font.family: root.font
                     font.pixelSize: 13 * root.ui
                     font.letterSpacing: 2
@@ -579,7 +578,7 @@ Scope {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: "← →  browse     ⏎  select     esc  close"
-                color: root.theme.textMuted
+                color: Theme.textMuted
                 font.pixelSize: 12 * root.ui
                 font.family: root.font
             }
@@ -588,7 +587,7 @@ Scope {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.hint
-                color: root.theme.textMuted
+                color: Theme.textMuted
                 font.pixelSize: 12 * root.ui
                 font.family: root.font
                 visible: root.hint !== ""
@@ -602,7 +601,7 @@ Scope {
             anchors.centerIn: parent
             visible: root.visible && root.model.length === 0
             text: root.emptyText
-            color: root.theme.textMuted
+            color: Theme.textMuted
             font.pixelSize: 16 * root.ui
             font.family: root.font
         }

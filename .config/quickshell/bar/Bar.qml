@@ -1,7 +1,6 @@
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -13,7 +12,6 @@ import "../theme-switcher"
 
 Scope {
   id: root
-  property var theme: Theme
   property string font: "JetBrainsMono Nerd Font"
   property bool barVisible: true
 
@@ -38,8 +36,8 @@ Scope {
 
   // The text on the bar carries its own contrast: the bar is a scrim over
   // an arbitrary wallpaper, so the shadow behind it is the bar's own color.
-  readonly property color textShadow: Qt.rgba(root.theme.bgBase.r, root.theme.bgBase.g,
-                                               root.theme.bgBase.b, 0.6)
+  readonly property color textShadow: Qt.rgba(Theme.bgBase.r, Theme.bgBase.g,
+                                               Theme.bgBase.b, 0.6)
 
   readonly property var styleNames: ["strip", "pill"]
 
@@ -180,8 +178,8 @@ Scope {
     Rectangle {
       anchors.fill: parent
       radius: 10
-      color: root.theme.bgBase
-      border.color: root.theme.bgBorder
+      color: Theme.bgBase
+      border.color: Theme.bgBorder
       border.width: 1
 
       Column {
@@ -194,7 +192,7 @@ Scope {
 
         Text {
           text: "WI-FI NETWORKS"
-          color: root.theme.textMuted
+          color: Theme.textMuted
           font.pixelSize: 10
           font.family: root.font
           font.bold: true
@@ -205,7 +203,7 @@ Scope {
         Rectangle {
           width: parent.width
           height: 1
-          color: root.theme.bgBorder
+          color: Theme.bgBorder
         }
 
         Repeater {
@@ -216,7 +214,7 @@ Scope {
             width: netMenuColumn.width
             height: 30
             radius: 6
-            color: netHover.containsMouse ? root.theme.bgHover : "transparent"
+            color: netHover.containsMouse ? Theme.bgHover : "transparent"
 
             Row {
               anchors.verticalCenter: parent.verticalCenter
@@ -229,7 +227,7 @@ Scope {
               Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "󰖩"
-                color: root.theme.accentGreen
+                color: Theme.accentGreen
                 font.pixelSize: 14
                 font.family: root.font
               }
@@ -238,7 +236,7 @@ Scope {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, netMenuColumn.width - 80)
                 text: modelData.ssid
-                color: root.theme.textPrimary
+                color: Theme.textPrimary
                 font.pixelSize: 12
                 font.family: root.font
                 elide: Text.ElideRight
@@ -249,7 +247,7 @@ Scope {
               Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.signal + "%"
-                color: root.theme.textMuted
+                color: Theme.textMuted
                 font.pixelSize: 11
                 font.family: root.font
               }
@@ -267,7 +265,7 @@ Scope {
 
         Text {
           text: "no networks found"
-          color: root.theme.textMuted
+          color: Theme.textMuted
           font.pixelSize: 12
           font.family: root.font
           visible: root.wifiNetworks.length === 0
@@ -277,14 +275,14 @@ Scope {
         Rectangle {
           width: parent.width
           height: 1
-          color: root.theme.bgBorder
+          color: Theme.bgBorder
         }
 
         Rectangle {
             width: netMenuColumn.width
             height: 30
             radius: 6
-            color: radioHover.containsMouse ? root.theme.bgHover : "transparent"
+            color: radioHover.containsMouse ? Theme.bgHover : "transparent"
 
             Row {
                 anchors.verticalCenter: parent.verticalCenter
@@ -295,14 +293,14 @@ Scope {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.wifiRadioOn ? "󰖪" : "󰖪"
-                    color: root.wifiRadioOn ? root.theme.accentGreen : root.theme.textMuted
+                    color: root.wifiRadioOn ? Theme.accentGreen : Theme.textMuted
                     font.pixelSize: 14
                     font.family: root.font
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.wifiRadioOn ? "turn Wi-Fi off" : "turn Wi-Fi on"
-                    color: root.theme.textPrimary
+                    color: Theme.textPrimary
                     font.pixelSize: 12
                     font.family: root.font
                 }
@@ -424,10 +422,10 @@ Scope {
         height: parent.height - (root.strip ? 0 : 4)
         radius: root.strip ? 0 : 12
         color: root.strip
-          ? Qt.rgba(root.theme.bgBase.r, root.theme.bgBase.g, root.theme.bgBase.b,
+          ? Qt.rgba(Theme.bgBase.r, Theme.bgBase.g, Theme.bgBase.b,
                     root.scrimAlpha)
-          : root.theme.bgSurface
-        border.color: root.strip ? "transparent" : root.theme.bgBorder
+          : Theme.bgSurface
+        border.color: root.strip ? "transparent" : Theme.bgBorder
         border.width: root.strip ? 0 : 1
 
         Behavior on color { ColorAnimation { duration: 150 } }
@@ -440,7 +438,7 @@ Scope {
         anchors.left: barSurface.left
         anchors.right: barSurface.right
         height: 1
-        color: Qt.rgba(root.theme.bgBorder.r, root.theme.bgBorder.g, root.theme.bgBorder.b,
+        color: Qt.rgba(Theme.bgBorder.r, Theme.bgBorder.g, Theme.bgBorder.b,
                       root.borderAlpha)
       }
 
@@ -488,8 +486,8 @@ Scope {
                 width: modelData.focused ? 32 : 24
                 height: 24
                 radius: 12
-                color: modelData.focused ? root.theme.accentPrimary :
-                       modelData.urgent && urgentBlink ? root.theme.accentRed : root.theme.bgSurface
+                color: modelData.focused ? Theme.accentPrimary :
+                       modelData.urgent && urgentBlink ? Theme.accentRed : Theme.bgSurface
 
                 Behavior on color {
                   ColorAnimation { duration: 150 }
@@ -510,7 +508,7 @@ Scope {
                 Text {
                   anchors.centerIn: parent
                   text: wsPill.modelData.id
-                  color: wsPill.modelData.focused ? root.theme.bgBase : root.theme.textPrimary
+                  color: wsPill.modelData.focused ? Theme.bgBase : Theme.textPrimary
                   font.pixelSize: 12
                   font.family: root.font
                   font.bold: wsPill.modelData.focused
@@ -533,7 +531,7 @@ Scope {
             height: 24
             width: nowPlayingContent.width + 16
             radius: 12
-            color: root.theme.bgSurface
+            color: Theme.bgSurface
             visible: root.activePlayer !== null
 
             Accessible.role: Accessible.Button
@@ -554,7 +552,7 @@ Scope {
               Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.activePlayer && root.activePlayer.isPlaying ? "󰐊" : "󰏤"
-                color: root.theme.accentPrimary
+                color: Theme.accentPrimary
                 font.pixelSize: 16
                 font.family: root.font
               }
@@ -567,7 +565,7 @@ Scope {
                   const title = root.activePlayer.trackTitle || "";
                   return artist ? artist + " - " + title : title;
                 }
-                color: root.theme.textPrimary
+                color: Theme.textPrimary
                 font.pixelSize: 12
                 font.family: root.font
                 elide: Text.ElideRight
@@ -587,7 +585,7 @@ Scope {
             id: windowTitle
             anchors.verticalCenter: parent.verticalCenter
             text: Hyprland.activeToplevel ? Hyprland.activeToplevel.title : ""
-            color: root.theme.textMuted
+            color: Theme.textMuted
             font.pixelSize: 12
             font.family: root.font
             elide: Text.ElideRight
@@ -617,7 +615,7 @@ Scope {
               Accessible.name: "Clock: " + Time.richDate
               text: Time.richTime
               textFormat: Text.RichText
-              color: root.theme.textPrimary
+              color: Theme.textPrimary
               font.pixelSize: 15
               font.family: root.font
               anchors.verticalCenter: parent.verticalCenter
@@ -629,7 +627,7 @@ Scope {
             Text {
               anchors.verticalCenter: parent.verticalCenter
               text: "•"
-              color: root.theme.textMuted
+              color: Theme.textMuted
               font.pixelSize: 11
               font.family: root.font
               style: Text.Raised
@@ -640,7 +638,7 @@ Scope {
               Accessible.role: Accessible.StaticText
               Accessible.name: "Date: " + text
               text: Time.richDate
-              color: root.theme.textSecondary
+              color: Theme.textSecondary
               font.pixelSize: 12
               font.family: root.font
               anchors.verticalCenter: parent.verticalCenter
@@ -671,7 +669,7 @@ Scope {
             height: 24
             width: volContent.width + 12
             radius: 12
-            color: root.theme.bgSurface
+            color: Theme.bgSurface
 
             Accessible.role: Accessible.StaticText
             Accessible.name: {
@@ -697,8 +695,8 @@ Scope {
                 }
                 color: {
                   const sink = Pipewire.defaultAudioSink;
-                  if (!sink || !sink.audio || sink.audio.muted) return root.theme.textMuted;
-                  return root.theme.accentPrimary;
+                  if (!sink || !sink.audio || sink.audio.muted) return Theme.textMuted;
+                  return Theme.accentPrimary;
                 }
                 font.pixelSize: 16
                 font.family: root.font
@@ -712,7 +710,7 @@ Scope {
                   if (sink.audio.muted) return "Mute";
                   return Math.round(sink.audio.volume * 100) + "%";
                 }
-                color: root.theme.textPrimary
+                color: Theme.textPrimary
                 font.pixelSize: 12
                 font.family: root.font
               }
@@ -740,7 +738,7 @@ Scope {
             height: 24
             width: brightContent.width + 12
             radius: 12
-            color: root.theme.bgSurface
+            color: Theme.bgSurface
             visible: brightnessFile.path !== ""
 
             Accessible.role: Accessible.StaticText
@@ -754,7 +752,7 @@ Scope {
               Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "󰃠"
-                color: root.theme.accentOrange
+                color: Theme.accentOrange
                 font.pixelSize: 16
                 font.family: root.font
               }
@@ -762,7 +760,7 @@ Scope {
               Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Math.round(root.brightnessValue * 100) + "%"
-                color: root.theme.textPrimary
+                color: Theme.textPrimary
                 font.pixelSize: 12
                 font.family: root.font
               }
@@ -785,10 +783,10 @@ Scope {
             id: sysInfo
 
             readonly property color batteryColor: {
-              if (SystemInfo.batteryCharging) return root.theme.accentGreen;
-              if (SystemInfo.batteryLevelRaw > 20) return root.theme.batteryGood;
-              if (SystemInfo.batteryLevelRaw > 10) return root.theme.batteryWarning;
-              return root.theme.batteryCritical;
+              if (SystemInfo.batteryCharging) return Theme.accentGreen;
+              if (SystemInfo.batteryLevelRaw > 20) return Theme.batteryGood;
+              if (SystemInfo.batteryLevelRaw > 10) return Theme.batteryWarning;
+              return Theme.batteryCritical;
             }
 
             spacing: 4
@@ -798,7 +796,7 @@ Scope {
               height: 24
               width: cpuContent.width + 12
               radius: 12
-              color: root.theme.bgSurface
+              color: Theme.bgSurface
               Accessible.role: Accessible.StaticText
               Accessible.name: "CPU: " + SystemInfo.cpuUsage
 
@@ -810,14 +808,14 @@ Scope {
                 Text {
                   anchors.verticalCenter: parent.verticalCenter
                   text: "󰻠"
-                  color: root.theme.accentOrange
+                  color: Theme.accentOrange
                   font.pixelSize: 16
                   font.family: root.font
                 }
                 Text {
                   anchors.verticalCenter: parent.verticalCenter
                   text: SystemInfo.cpuUsage
-                  color: root.theme.textPrimary
+                  color: Theme.textPrimary
                   font.pixelSize: 12
                   font.family: root.font
                 }
@@ -830,7 +828,7 @@ Scope {
               height: 24
               width: netContent.width + 12
               radius: 12
-              color: root.netMenuOpen ? root.theme.bgHover : root.theme.bgSurface
+              color: root.netMenuOpen ? Theme.bgHover : Theme.bgSurface
               Accessible.role: Accessible.StaticText
               Accessible.name: {
                 if (SystemInfo.networkType === "ethernet") return "Network: Ethernet"
@@ -850,14 +848,14 @@ Scope {
                     if (SystemInfo.networkType === "wifi") return "󰖩"
                     return "󰖪"
                   }
-                  color: SystemInfo.networkType === "disconnected" ? root.theme.textMuted : root.theme.accentGreen
+                  color: SystemInfo.networkType === "disconnected" ? Theme.textMuted : Theme.accentGreen
                   font.pixelSize: 16
                   font.family: root.font
                 }
                 Text {
                   anchors.verticalCenter: parent.verticalCenter
                   text: SystemInfo.networkInfo
-                  color: root.theme.textPrimary
+                  color: Theme.textPrimary
                   font.pixelSize: 12
                   font.family: root.font
                 }
@@ -885,7 +883,7 @@ Scope {
               height: 24
               width: battContent.width + 12
               radius: 12
-              color: root.theme.bgSurface
+              color: Theme.bgSurface
               visible: SystemInfo.batteryPresent
               Accessible.role: Accessible.StaticText
               Accessible.name: "Battery: " + SystemInfo.batteryLevel
@@ -905,7 +903,7 @@ Scope {
                 Text {
                   anchors.verticalCenter: parent.verticalCenter
                   text: SystemInfo.batteryLevel
-                  color: root.theme.textPrimary
+                  color: Theme.textPrimary
                   font.pixelSize: 12
                   font.family: root.font
                 }
@@ -917,7 +915,7 @@ Scope {
             //   height: 24
             //   width: tempContent.width + 12
             //   radius: 12
-            //   color: root.theme.bgSurface
+            //   color: Theme.bgSurface
             //   Accessible.role: Accessible.StaticText
             //   Accessible.name: "Temperature: " + SystemInfo.temperature
             //
@@ -929,14 +927,14 @@ Scope {
             //     Text {
             //       anchors.verticalCenter: parent.verticalCenter
             //       text: "󰔏"
-            //       color: root.theme.accentRed
+            //       color: Theme.accentRed
             //       font.pixelSize: 16
             //       font.family: root.font
             //     }
             //     Text {
             //       anchors.verticalCenter: parent.verticalCenter
             //       text: SystemInfo.temperature
-            //       color: root.theme.textPrimary
+            //       color: Theme.textPrimary
             //       font.pixelSize: 12
             //       font.family: root.font
             //     }
@@ -952,7 +950,7 @@ Scope {
             implicitHeight: 24
             implicitWidth: trayIcons.implicitWidth + 4
             radius: 12
-            color: root.theme.bgSurface
+            color: Theme.bgSurface
 
             RowLayout {
               id: trayIcons

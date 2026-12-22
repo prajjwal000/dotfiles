@@ -26,7 +26,7 @@ The bootstrap run:
 
 | Step | What it does |
 | --- | --- |
-| packages | hyprland, quickshell, ghostty, sddm, matugen, awww, mpvpaper, ffmpeg, cliphist, wl-clipboard, fonts, build tools |
+| packages | hyprland, quickshell, ghostty, sddm, matugen, awww, ffmpeg, cliphist, wl-clipboard, fonts, build tools; `mpvpaper` from the AUR via `paru` (installed in the `pre-packages` hook if missing) |
 | services | enables `sddm.service` at boot (never starts it during setup), starts `NetworkManager` |
 | dotfiles | copies `nvim`, `quickshell`, `hypr`, `ghostty`, `fish`, `Pictures/Wallpapers` into place |
 | task | installs the Hyprland scroll overview plugin |
@@ -46,13 +46,12 @@ mise bootstrap --update --yes           # refresh packages + repos too
 ├── nvim/                # → ~/.config/nvim
 ├── quickshell/          # → ~/.config/quickshell
 │   ├── theme-switcher/  # the theme engine (Theme.qml) + the picker panel
-│   ├── components/      # shared pieces (the carousel, launcher theme adapter)
+│   ├── components/      # shared pieces (the carousel)
 │   ├── bar/             # bar (pill | strip style, clock, network picker)
 │   ├── wallpaper/       # wallpaper picker (images + video wallpapers)
 │   └── app-launcher/    # launcher (apps, clipboard, calculator)
 ├── hypr/                # → ~/.config/hypr
-│   ├── hyprland.lua     # the compositor config
-│   └── theme-borders.lua# the border colors of the current theme
+│   └── hyprland.lua     # the compositor config
 ├── ghostty/             # → ~/.config/ghostty
 └── fish/                # → ~/.config/fish
 Pictures/Wallpapers/     # → ~/Pictures/Wallpapers
@@ -77,25 +76,27 @@ for a specific source color (`--prefer darkness`, so it never asks), and the
 colors are read from the `default` key of matugen's output. The same wallpaper
 therefore always produces the same palette — there is nothing to regenerate.
 
-Two consumers, both live processes:
+Two consumers:
 
 - **quickshell** — the palette is applied in memory, so the UI changes instantly;
-- **hyprland** — the border colors are pushed with
-  `hyprctl eval 'hl.config(...)'`. (`hyprctl keyword` is gone in hyprland
-  0.57, and a gradient is a table, not a string.)
+- **hyprland** — the theme engine writes `~/.config/hypr/theme-borders.lua` in
+  place. Hyprland watches its required Lua modules, so saving that file reloads
+  the config and applies the border colors at runtime — no IPC call needed.
 
-State lives next to the shell, in `~/.config/quickshell`:
+State lives in `~/.config/quickshell`, the generated compositor module lives
+with the other hyprland files:
 
 | File | What |
 | --- | --- |
-| `theme.conf` | the theme state: mode, preset, wallpaper, palette |
-| `hypr-theme.conf` | the slice the compositor needs: the border colors |
-| `wallpaper.conf` | the current wallpaper |
-| `bar.conf` | the bar style |
+| `~/.config/quickshell/theme.conf` | the theme state: mode, preset, palette |
+| `~/.config/quickshell/wallpaper.conf` | the current wallpaper |
+| `~/.config/quickshell/bar.conf` | the bar style |
+| `~/.config/hypr/theme-borders.lua` | the border colors, written by the engine |
 
-`hypr/theme-borders.lua` reads `hypr-theme.conf` when hyprland starts (or
-reloads), so the borders are the ones of the current theme after a reboot —
-there is no `.conf` file to maintain by hand.
+`hyprland.lua` creates `theme-borders.lua` with defaults on the first start and
+requires it, so the borders are the ones of the current theme after a reload or
+a reboot. `WallpaperService` owns the wallpaper: it applies it, restores it at
+startup and keeps `wallpaper.conf`; the theme engine only follows that file.
 
 ### Keybinds
 
@@ -178,7 +179,8 @@ a copy that lives somewhere else needs `QS_CONFIG_PATH`:
 
 ```bash
 QS_CONFIG_PATH=/tmp/opencode/quickshell qs ipc call wallpaper toggle
-hyprctl eval "hl.env('QS_CONFIG_PATH', '/tmp/opencode/quickshell')"   # for the keybinds
+# keep the generated compositor module out of ~/.config/hypr:
+QS_HYPR_THEME_PATH=/tmp/opencode/hypr/theme-borders.lua qs -p /tmp/opencode/quickshell
 ```
 
 ### Bar style

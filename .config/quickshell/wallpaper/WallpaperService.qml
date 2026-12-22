@@ -7,9 +7,10 @@ import Quickshell.Io
 /*
  * Wallpaper discovery and application.
  *
- * The chosen wallpaper is stored in <config dir>/wallpaper.conf. The theme
- * engine watches that file, so a wallpaper change regenerates the palette
- * without the two modules having to know about each other.
+ * This service owns the wallpaper: the chosen path in <config dir>/wallpaper.conf,
+ * applying it, and restoring it at startup. The theme engine watches
+ * wallpaper.conf, so a wallpaper change regenerates the palette without the two
+ * modules having to know about each other.
  *
  * Wallpapers are grouped by the sub folders of ~/Pictures/Wallpapers; the
  * empty category is the root folder itself.
@@ -22,11 +23,6 @@ Singleton {
   property list<string> categories: []
   property string category: ""
   property string currentWallpaper: ""
-  property string backend: "awww"
-
-  // Emitted whenever a wallpaper is applied, so the theme engine can
-  // regenerate the palette without watching a file.
-  signal wallpaperChanged(string path)
 
   // The wallpaper picker can be opened from anywhere (the theme picker uses
   // it to pick the wallpaper the palette is generated from).
@@ -118,14 +114,22 @@ Singleton {
 
   property var scanned: []
 
-  // Load saved wallpaper path
-  FileView {
-    id: configFile
-    path: root.wallpaperConf
-    printErrors: false
-    onTextChanged: {
-      const saved = configFile.text().trim();
-      if (saved !== "") root.currentWallpaper = saved;
+  // Read the saved wallpaper and restore it on startup. The file is created
+  // here too, so a watcher can be attached to it from the start.
+  Process {
+    id: loadConf
+    command: ["sh", "-c",
+      "mkdir -p \"$(dirname \"$1\")\" && touch \"$1\" && cat \"$1\"",
+      "sh", root.wallpaperConf]
+    running: false
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const saved = text.trim();
+        if (saved !== "") {
+          root.currentWallpaper = saved;
+          root.applyWallpaper(saved, false);
+        }
+      }
     }
   }
 
@@ -156,7 +160,7 @@ Singleton {
   }
 
   Component.onCompleted: {
-    ensureConf.running = true;
+    loadConf.running = true;
     dirScanner.running = true;
     scanner.running = true;
     thumbMaker.running = true;
@@ -185,14 +189,6 @@ Singleton {
     }
   }
 
-  // wallpaper.conf has to exist before anything tries to watch it.
-  Process {
-    id: ensureConf
-    command: ["sh", "-c",
-      "mkdir -p \"$(dirname \"$1\")\" && touch \"$1\"", "sh", root.wallpaperConf]
-    running: false
-  }
-
   function rescan() {
     scanned = [];
     wallpapers = [];
@@ -213,31 +209,41 @@ Singleton {
   // Applying a wallpaper
   // ------------------------------------------------------------------
 
-  function setWallpaper(path) {
-    currentWallpaper = path;
+  // Apply a wallpaper: videos loop through mpvpaper, images through awww.
+  // mpvpaper is always stopped first, so an image can follow a video.
+  function applyWallpaper(path, animate) {
+    if (!path) return;
 
     if (root.isVideo(path)) {
-      // live wallpaper: mpvpaper loops the video, awww is stopped first
       setProcess.command = ["sh", "-c",
         "pkill -x mpvpaper >/dev/null 2>&1; "
         + "setsid -f mpvpaper -o \"no-audio loop hwdec=auto\" '*' \"$1\"",
         "sh", path];
+    } else if (animate) {
+      setProcess.command = ["sh", "-c",
+        "pkill -x mpvpaper >/dev/null 2>&1; "
+        + "exec awww img \"$1\" --transition-type grow --transition-pos center --transition-duration 1",
+        "sh", path];
     } else {
-      setProcess.command = ["awww", "img", path,
-        "--transition-type", "grow", "--transition-pos", "center",
-        "--transition-duration", "1"];
+      setProcess.command = ["sh", "-c",
+        "pkill -x mpvpaper >/dev/null 2>&1; "
+        + "exec awww img \"$1\" --transition-type none",
+        "sh", path];
     }
     setProcess.running = true;
+  }
 
-    // Save to config
+  function setWallpaper(path) {
+    if (!path) return;
+    currentWallpaper = path;
+    applyWallpaper(path, true);
+
+    // The theme engine watches wallpaper.conf and regenerates the palette
+    // from it.
     saveProcess.command = ["sh", "-c",
       "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"",
       "sh", root.wallpaperConf, path];
     saveProcess.running = true;
-
-    // The theme engine watches wallpaper.conf, so it picks the new wallpaper
-    // up on its own (no cross-module import needed).
-    root.wallpaperChanged(path);
   }
 
   Process {

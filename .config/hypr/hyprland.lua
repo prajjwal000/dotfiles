@@ -76,10 +76,44 @@ hl.env("HYPRCURSOR_SIZE", "24")
 -- Refer to https://wiki.hypr.land/Configuring/Basics/Variables/
 
 -- The border colors belong to the theme: the theme engine (quickshell) owns
--- the palette and writes the colors the compositor needs into
--- ~/.config/quickshell/hypr-theme.conf. This module reads them, so the
--- borders are the ones of the current theme after a reload or a reboot.
-local borders = require("theme-borders")
+-- the palette and writes ~/.config/hypr/theme-borders.lua. Hyprland watches
+-- required module files, so writing that file reloads this config and applies
+-- the new borders at runtime. It is created with defaults on the first start
+-- so the watcher has a path to follow.
+local defaultBorders = {
+    active = { colors = { "rgba(8d9199ff)", "rgba(59c6c8ff)" }, angle = 45 },
+    inactive = "rgba(43474eff)",
+}
+
+local function ensureThemeBorders()
+    local dir = (os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/hypr"
+    local path = dir .. "/theme-borders.lua"
+    local file = io.open(path, "r")
+    if file then
+        local content = file:read("*a")
+        file:close()
+        if content and content ~= "" then
+            return
+        end
+    end
+    local out = io.open(path, "w")
+    if not out then
+        return
+    end
+    out:write([[return {
+    active = { colors = { "rgba(8d9199ff)", "rgba(59c6c8ff)" }, angle = 45 },
+    inactive = "rgba(43474eff)",
+}
+]])
+    out:close()
+end
+
+ensureThemeBorders()
+local ok, borders = pcall(require, "theme-borders")
+if not ok or type(borders) ~= "table"
+    or type(borders.active) ~= "table" or type(borders.inactive) ~= "string" then
+    borders = defaultBorders
+end
 
 local gaps_in = 5
 local gaps_out = 10
