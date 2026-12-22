@@ -8,14 +8,11 @@ import qs.wallpaper
 /*
  * The theme picker.
  *
- * One list, one selection, one preview:
+ * One list, one selection:
  *   - "Wallpaper" is the first entry of the list, the presets follow. There
  *     is no mode switch: picking an entry *is* the choice.
- *   - the left side is a mock of the desktop, painted with the palette of
- *     the selected entry, so a theme is seen in context instead of as a row
- *     of swatches.
- *   - browsing previews (the desktop follows, through a separate preview
- *     palette); picking commits.
+ *   - browsing previews the theme on the whole desktop (through a separate
+ *     preview palette); picking commits.
  */
 
 Scope {
@@ -132,7 +129,7 @@ Scope {
         Rectangle {
             id: themeBox
             anchors.centerIn: parent
-            width: 780
+            width: 420
             height: 470
             radius: 14
             color: root.theme.bgBase
@@ -142,399 +139,211 @@ Scope {
             Behavior on color { ColorAnimation { duration: 150 } }
             Behavior on border.color { ColorAnimation { duration: 150 } }
 
-            RowLayout {
+            ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 14
-                spacing: 14
+                spacing: 8
 
-                // ------------------------------------------------------
-                // The preview: the desktop, painted with the palette of
-                // the selected entry.
-                // ------------------------------------------------------
+                // The search field. It is the only place the pointer
+                // starts, and it is a plain text input.
                 Rectangle {
-                    Layout.preferredWidth: 330
-                    Layout.fillHeight: true
-                    radius: 10
+                    Layout.fillWidth: true
+                    height: 32
+                    radius: 8
                     color: root.theme.bgSurface
-                    border.color: root.theme.bgBorder
+                    border.color: root.theme.accentPrimary
                     border.width: 1
-                    clip: true
 
                     Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on border.color { ColorAnimation { duration: 150 } }
 
-                    // The wallpaper is what the theme is derived from, so
-                    // it is what the theme has to be seen on.
-                    Image {
-                        anchors.fill: parent
-                        source: root.theme.wallpaper && root.theme.wallpaperKind === "image"
-                                ? "file://" + root.theme.wallpaper : ""
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        smooth: true
-                        opacity: 0.55
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "⌕"
+                        color: root.theme.textMuted
+                        font.pixelSize: 14
+                        font.family: root.font
                     }
 
-                    // A scrim, so the mock stays readable over a light
-                    // wallpaper as well.
-                    Rectangle {
-                        anchors.fill: parent
-                        color: root.theme.bgBase
-                        opacity: 0.35
+                    TextInput {
+                        id: searchInput
+                        anchors.left: parent.left
+                        anchors.leftMargin: 28
+                        anchors.right: parent.right
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: root.theme.textPrimary
+                        font.pixelSize: 13
+                        font.family: root.font
+                        clip: true
+                        selectByMouse: true
+                        focus: themePanel.visible
+
+                        onTextChanged: root.searchText = text;
+
+                        Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Escape) {
+                                event.accepted = true;
+                                if (text.length > 0) {
+                                    text = "";
+                                } else {
+                                    root.close();
+                                }
+                            } else if (event.key === Qt.Key_Down) {
+                                event.accepted = true;
+                                root.move(1);
+                            } else if (event.key === Qt.Key_Up) {
+                                event.accepted = true;
+                                root.move(-1);
+                            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                event.accepted = true;
+                                root.commit(root.selectedIndex);
+                            }
+                        }
                     }
 
-                    Column {
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 8
-
-                        // The bar, as it looks on the desktop.
-                        Rectangle {
-                            width: parent.width
-                            height: 22
-                            radius: 4
-                            color: root.theme.bgBase
-                            opacity: 0.82
-                            border.color: root.theme.bgBorder
-                            border.width: 1
-
-                            Row {
-                                anchors.verticalCenter: parent.verticalCenter
-                                anchors.left: parent.left
-                                anchors.leftMargin: 8
-                                spacing: 5
-
-                                Repeater {
-                                    model: 3
-                                    Rectangle {
-                                        width: 12
-                                        height: 8
-                                        radius: 4
-                                        color: root.theme.bgHover
-                                    }
-                                }
-                            }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "12:42"
-                                color: root.theme.textPrimary
-                                font.pixelSize: 10
-                                font.family: root.font
-                            }
-                        }
-
-                        // Two windows, with the text that has to be readable.
-                        Rectangle {
-                            width: parent.width
-                            height: 96
-                            radius: 8
-                            color: root.theme.bgSurface
-                            border.color: root.theme.bgBorder
-                            border.width: 1
-
-                            Column {
-                                anchors.fill: parent
-                                anchors.margins: 10
-                                spacing: 6
-
-                                Row {
-                                    spacing: 6
-
-                                    Rectangle {
-                                        width: 8
-                                        height: 8
-                                        radius: 4
-                                        color: root.theme.accentPrimary
-                                    }
-                                    Text {
-                                        text: "active window"
-                                        color: root.theme.textPrimary
-                                        font.pixelSize: 12
-                                        font.family: root.font
-                                        font.bold: true
-                                    }
-                                }
-
-                                Rectangle { width: 90; height: 6; radius: 3; color: root.theme.bgHover }
-                                Rectangle { width: 140; height: 6; radius: 3; color: root.theme.bgHover }
-                                Rectangle { width: 60; height: 6; radius: 3; color: root.theme.bgHover }
-                            }
-                        }
-
-                        Rectangle {
-                            width: parent.width
-                            height: 96
-                            radius: 8
-                            color: root.theme.bgSurface
-                            border.color: root.theme.bgBorder
-                            border.width: 1
-
-                            Column {
-                                anchors.fill: parent
-                                anchors.margins: 10
-                                spacing: 6
-
-                                Text {
-                                    text: "inactive window"
-                                    color: root.theme.textSecondary
-                                    font.pixelSize: 12
-                                    font.family: root.font
-                                }
-
-                                Rectangle { width: 120; height: 6; radius: 3; color: root.theme.bgHover }
-                                Rectangle { width: 150; height: 6; radius: 3; color: root.theme.bgHover }
-                            }
-                        }
-
-                        // Text at every level, on a surface -- the way it
-                        // actually appears on the desktop.
-                        Rectangle {
-                            width: parent.width
-                            height: 58
-                            radius: 8
-                            color: root.theme.bgSurface
-                            border.color: root.theme.bgBorder
-                            border.width: 1
-
-                            Column {
-                                anchors.fill: parent
-                                anchors.margins: 10
-                                spacing: 4
-
-                                Text {
-                                    text: "Text"
-                                    color: root.theme.textPrimary
-                                    font.pixelSize: 12
-                                    font.family: root.font
-                                }
-                                Text {
-                                    text: "dimmed text"
-                                    color: root.theme.textMuted
-                                    font.pixelSize: 11
-                                    font.family: root.font
-                                }
-                                Text {
-                                    text: "an accent"
-                                    color: root.theme.accentPrimary
-                                    font.pixelSize: 11
-                                    font.family: root.font
-                                }
-                            }
-                        }
-
-                        Item { Layout.fillHeight: true }
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 28
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Search themes"
+                        color: root.theme.textMuted
+                        font.pixelSize: 13
+                        font.family: root.font
+                        visible: searchInput.text.length === 0
                     }
                 }
 
-                // ------------------------------------------------------
-                // The list.
-                // ------------------------------------------------------
-                ColumnLayout {
+                // The entries.
+                ListView {
+                    id: themeList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: 8
+                    model: root.filtered
+                    clip: true
+                    spacing: 2
+                    boundsBehavior: Flickable.StopAtBounds
+                    highlightMoveDuration: 120
+                    highlightMoveVelocity: -1
 
-                    // The search field. It is the only place the pointer
-                    // starts, and it is a plain text input.
-                    Rectangle {
-                        Layout.fillWidth: true
-                        height: 32
+                    delegate: Rectangle {
+                        id: delegateRoot
+                        required property var modelData
+                        required property int index
+
+                        width: themeList.width
+                        height: 34
                         radius: 8
-                        color: root.theme.bgSurface
-                        border.color: root.theme.accentPrimary
-                        border.width: 1
+                        color: delegateRoot.modelData.index === root.selectedIndex
+                               ? root.theme.bgSelected : "transparent"
 
-                        Behavior on color { ColorAnimation { duration: 150 } }
-                        Behavior on border.color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: 120 } }
 
-                        Text {
-                            anchors.left: parent.left
+                        Row {
+                            anchors.fill: parent
                             anchors.leftMargin: 10
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "⌕"
-                            color: root.theme.textMuted
-                            font.pixelSize: 14
-                            font.family: root.font
-                        }
-
-                        TextInput {
-                            id: searchInput
-                            anchors.left: parent.left
-                            anchors.leftMargin: 28
-                            anchors.right: parent.right
                             anchors.rightMargin: 10
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: root.theme.textPrimary
-                            font.pixelSize: 13
-                            font.family: root.font
-                            clip: true
-                            selectByMouse: true
-                            focus: themePanel.visible
+                            spacing: 10
 
-                            onTextChanged: root.searchText = text;
-
-                            Keys.onPressed: event => {
-                                if (event.key === Qt.Key_Escape) {
-                                    event.accepted = true;
-                                    if (text.length > 0) {
-                                        text = "";
-                                    } else {
-                                        root.close();
-                                    }
-                                } else if (event.key === Qt.Key_Down) {
-                                    event.accepted = true;
-                                    root.move(1);
-                                } else if (event.key === Qt.Key_Up) {
-                                    event.accepted = true;
-                                    root.move(-1);
-                                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                    event.accepted = true;
-                                    root.commit(root.selectedIndex);
-                                }
+                            // One dot of the accent color: enough to
+                            // tell the themes apart, not a wall of
+                            // swatches.
+                            Rectangle {
+                                width: 12
+                                height: 12
+                                radius: 6
+                                color: delegateRoot.modelData.entry.accent
+                                anchors.verticalCenter: parent.verticalCenter
                             }
-                        }
 
-                        Text {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 28
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Search themes"
-                            color: root.theme.textMuted
-                            font.pixelSize: 13
-                            font.family: root.font
-                            visible: searchInput.text.length === 0
-                        }
-                    }
-
-                    // The entries.
-                    ListView {
-                        id: themeList
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        model: root.filtered
-                        clip: true
-                        spacing: 2
-                        boundsBehavior: Flickable.StopAtBounds
-                        highlightMoveDuration: 120
-                        highlightMoveVelocity: -1
-
-                        delegate: Rectangle {
-                            id: delegateRoot
-                            required property var modelData
-                            required property int index
-
-                            width: themeList.width
-                            height: 34
-                            radius: 8
-                            color: delegateRoot.modelData.index === root.selectedIndex
-                                   ? root.theme.bgSelected : "transparent"
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
-                                spacing: 10
-
-                                // One dot of the accent color: enough to
-                                // tell the themes apart, not a wall of
-                                // swatches.
-                                Rectangle {
-                                    width: 12
-                                    height: 12
-                                    radius: 6
-                                    color: delegateRoot.modelData.entry.accent
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 1
-
-                                    Text {
-                                        text: delegateRoot.modelData.entry.name
-                                        color: delegateRoot.modelData.index === root.selectedIndex
-                                               ? root.theme.textPrimary : root.theme.textSecondary
-                                        font.pixelSize: 13
-                                        font.family: root.font
-                                        font.bold: delegateRoot.modelData.index === root.selectedIndex
-
-                                        Behavior on color { ColorAnimation { duration: 150 } }
-                                    }
-                                }
-
-                                Item { Layout.fillWidth: true }
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 1
 
                                 Text {
-                                    text: delegateRoot.modelData.index === root.activeIndex ? "●" : ""
-                                    color: root.theme.accentPrimary
-                                    font.pixelSize: 10
+                                    text: delegateRoot.modelData.entry.name
+                                    color: delegateRoot.modelData.index === root.selectedIndex
+                                           ? root.theme.textPrimary : root.theme.textSecondary
+                                    font.pixelSize: 13
                                     font.family: root.font
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    font.bold: delegateRoot.modelData.index === root.selectedIndex
+
+                                    Behavior on color { ColorAnimation { duration: 150 } }
                                 }
                             }
 
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onEntered: root.selectedIndex = delegateRoot.modelData.index
-                                onClicked: root.commit(delegateRoot.modelData.index)
+                            Item { Layout.fillWidth: true }
+
+                            Text {
+                                text: delegateRoot.modelData.index === root.activeIndex ? "●" : ""
+                                color: root.theme.accentPrimary
+                                font.pixelSize: 10
+                                font.family: root.font
+                                anchors.verticalCenter: parent.verticalCenter
                             }
                         }
 
-                        Text {
-                            anchors.centerIn: parent
-                            text: "No themes found"
-                            color: root.theme.textMuted
-                            font.pixelSize: 13
-                            font.family: root.font
-                            visible: themeList.count === 0
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: root.selectedIndex = delegateRoot.modelData.index
+                            onClicked: root.commit(delegateRoot.modelData.index)
                         }
                     }
 
-                    // What the current theme is, in facts.
-                    Rectangle {
-                        Layout.fillWidth: true
-                        height: 1
-                        color: root.theme.bgBorder
+                    Text {
+                        anchors.centerIn: parent
+                        text: "No themes found"
+                        color: root.theme.textMuted
+                        font.pixelSize: 13
+                        font.family: root.font
+                        visible: themeList.count === 0
                     }
+                }
 
-                    RowLayout {
+                // What the current theme is, in facts.
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 1
+                    color: root.theme.bgBorder
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
                         Layout.fillWidth: true
-                        spacing: 8
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: {
-                                if (root.theme.mode === "wallpaper") {
-                                    const name = root.theme.wallpaper
-                                        ? root.theme.wallpaper.split("/").pop()
-                                        : "no wallpaper";
-                                    return name;
-                                }
-                                const entry = root.entries[root.activeIndex];
-                                return entry ? entry.name : "";
+                        text: {
+                            if (root.theme.mode === "wallpaper") {
+                                const name = root.theme.wallpaper
+                                    ? root.theme.wallpaper.split("/").pop()
+                                    : "no wallpaper";
+                                return name;
                             }
-                            color: root.theme.textSecondary
-                            font.pixelSize: 11
-                            font.family: root.font
-                            elide: Text.ElideMiddle
-
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            const entry = root.entries[root.activeIndex];
+                            return entry ? entry.name : "";
                         }
+                        color: root.theme.textSecondary
+                        font.pixelSize: 11
+                        font.family: root.font
+                        elide: Text.ElideMiddle
 
-                        Text {
-                            text: root.theme.mode === "wallpaper"
-                                  ? root.theme.appearance + " · matugen"
-                                  : root.theme.appearance
-                            color: root.theme.textMuted
-                            font.pixelSize: 11
-                            font.family: root.font
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                    }
 
-                            Behavior on color { ColorAnimation { duration: 150 } }
-                        }
+                    Text {
+                        text: root.theme.mode === "wallpaper"
+                              ? root.theme.appearance + " · matugen"
+                              : root.theme.appearance
+                        color: root.theme.textMuted
+                        font.pixelSize: 11
+                        font.family: root.font
+
+                        Behavior on color { ColorAnimation { duration: 150 } }
                     }
                 }
             }

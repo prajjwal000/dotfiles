@@ -131,9 +131,7 @@ is what a video wallpaper is themed from, since matugen cannot read a video.
 ### The theme picker
 
 The picker is one list: **Wallpaper** first, then the 27 presets. There is no
-mode switch — picking an entry *is* the choice. The left side shows a mock of
-the desktop (bar, windows, text) painted with the palette of the selected
-entry, so a theme is seen in context instead of as a row of swatches.
+mode switch — picking an entry *is* the choice.
 
 Browsing previews the theme on the whole desktop (through a separate preview
 palette, so leaving the picker restores exactly what was there before);
