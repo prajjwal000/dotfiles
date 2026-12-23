@@ -75,45 +75,9 @@ hl.env("HYPRCURSOR_SIZE", "24")
 
 -- Refer to https://wiki.hypr.land/Configuring/Basics/Variables/
 
--- The border colors belong to the theme: the theme engine (quickshell) owns
--- the palette and writes ~/.config/hypr/theme-borders.lua. Hyprland watches
--- required module files, so writing that file reloads this config and applies
--- the new borders at runtime. It is created with defaults on the first start
--- so the watcher has a path to follow.
-local defaultBorders = {
-    active = { colors = { "rgba(8d9199ff)", "rgba(59c6c8ff)" }, angle = 45 },
-    inactive = "rgba(43474eff)",
-}
-
-local function ensureThemeBorders()
-    local dir = (os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/hypr"
-    local path = dir .. "/theme-borders.lua"
-    local file = io.open(path, "r")
-    if file then
-        local content = file:read("*a")
-        file:close()
-        if content and content ~= "" then
-            return
-        end
-    end
-    local out = io.open(path, "w")
-    if not out then
-        return
-    end
-    out:write([[return {
-    active = { colors = { "rgba(8d9199ff)", "rgba(59c6c8ff)" }, angle = 45 },
-    inactive = "rgba(43474eff)",
-}
-]])
-    out:close()
-end
-
-ensureThemeBorders()
-local ok, borders = pcall(require, "theme-borders")
-if not ok or type(borders) ~= "table"
-    or type(borders.active) ~= "table" or type(borders.inactive) ~= "string" then
-    borders = defaultBorders
-end
+-- Border colors for the current theme (rewritten by the theme engine).
+-- Comment out this line to turn the themed borders off.
+local borders = require("theme-borders")
 
 local gaps_in = 5
 local gaps_out = 10
@@ -124,9 +88,9 @@ hl.config({
 
         border_size      = 2,
 
-        col              = {
-            active_border   = borders.active,
-            inactive_border = borders.inactive,
+        col              = borders or {
+            active_border   = "rgba(8d9199ff)",
+            inactive_border = "rgba(43474eff)",
         },
 
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps

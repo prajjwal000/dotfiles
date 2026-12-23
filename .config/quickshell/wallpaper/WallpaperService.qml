@@ -24,6 +24,9 @@ Singleton {
   property string category: ""
   property string currentWallpaper: ""
 
+  // Emitted when a wallpaper is applied, so the theme engine can follow it.
+  signal wallpaperChosen(string path)
+
   // The wallpaper picker can be opened from anywhere (the theme picker uses
   // it to pick the wallpaper the palette is generated from).
   signal openPicker()
@@ -244,6 +247,7 @@ Singleton {
       "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"",
       "sh", root.wallpaperConf, path];
     saveProcess.running = true;
+    root.wallpaperChosen(path);
   }
 
   Process {

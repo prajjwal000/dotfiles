@@ -51,7 +51,8 @@ mise bootstrap --update --yes           # refresh packages + repos too
 │   ├── wallpaper/       # wallpaper picker (images + video wallpapers)
 │   └── app-launcher/    # launcher (apps, clipboard, calculator)
 ├── hypr/                # → ~/.config/hypr
-│   └── hyprland.lua     # the compositor config
+│   ├── hyprland.lua     # the compositor config
+│   └── theme-borders.lua# border colors (default; rewritten by the engine)
 ├── ghostty/             # → ~/.config/ghostty
 └── fish/                # → ~/.config/fish
 Pictures/Wallpapers/     # → ~/Pictures/Wallpapers
@@ -93,10 +94,11 @@ with the other hyprland files:
 | `~/.config/quickshell/bar.conf` | the bar style |
 | `~/.config/hypr/theme-borders.lua` | the border colors, written by the engine |
 
-`hyprland.lua` creates `theme-borders.lua` with defaults on the first start and
-requires it, so the borders are the ones of the current theme after a reload or
-a reboot. `WallpaperService` owns the wallpaper: it applies it, restores it at
-startup and keeps `wallpaper.conf`; the theme engine only follows that file.
+`hyprland.lua` just requires `theme-borders.lua` (committed with defaults and
+rewritten in place by the engine); commenting out that one `require` line
+falls back to the plain border colors. `WallpaperService` owns the wallpaper:
+it applies it, restores it at startup and keeps `wallpaper.conf`; the theme
+engine follows the wallpaper choice through it.
 
 ### Keybinds
 
