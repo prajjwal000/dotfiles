@@ -93,13 +93,13 @@ fi
 # Bootstrap task (runs last, every time — must be idempotent)
 # ---------------------------------------------------------------------------
 
-[tasks.bootstrap]
-description = "Install the Hyprland scroll overview plugin"
-run = """
-set -eu
-
-# Hyprland plugin: scroll overview (hyprpm).
-hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git || true
-hyprpm enable scrolloverview || true
-hyprpm update || true
-"""
+# [tasks.bootstrap]
+# description = "Install the Hyprland scroll overview plugin"
+# run = """
+# set -eu
+#
+# # Hyprland plugin: scroll overview (hyprpm).
+# hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git || true
+# hyprpm enable scrolloverview || true
+# hyprpm update || true
+# """

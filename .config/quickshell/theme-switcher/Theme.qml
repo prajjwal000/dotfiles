@@ -41,6 +41,7 @@ Singleton {
     readonly property string configDir: Quickshell.env("QS_CONFIG_DIR") || Quickshell.shellDir
     readonly property string presetsPath: configDir + "/presets.json"
     readonly property string themeConfPath: configDir + "/theme.conf"
+    readonly property string wallpaperConfPath: configDir + "/wallpaper.conf"
 
     // The compositor's generated module. It lives with the other hyprland
     // files; hyprland reloads its config when this file changes.
@@ -265,8 +266,9 @@ Singleton {
     function setMode(newMode) {
         if (newMode === "wallpaper") {
             root.mode = "wallpaper";
-            if (WallpaperService.currentWallpaper)
-                root.generateFromWallpaper(WallpaperService.currentWallpaper);
+            const path = root.wallpaperFile;
+            if (path !== "")
+                root.generateFromWallpaper(path);
             else
                 root.saveState();
         } else {
@@ -337,6 +339,7 @@ Singleton {
 
     function loadState() {
         const st = stateView.text();
+        root.wallpaperFile;          // load it now, before ready sees it as a change
         let data = null;
         if (st && st.trim().length > 0) {
             try {
@@ -443,13 +446,21 @@ Singleton {
         }
     }
 
-    // The wallpaper picker tells the engine when a wallpaper was applied.
-    Connections {
-        target: WallpaperService
-        function onWallpaperChosen(path) {
-            if (root.ready && root.mode === "wallpaper")
-                root.generateFromWallpaper(path);
-        }
+    // WallpaperService owns wallpaper.conf; the engine follows the file.
+    FileView {
+        id: wallpaperView
+        path: root.wallpaperConfPath
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+    }
+
+    readonly property string wallpaperFile: wallpaperView.text().trim()
+
+    onWallpaperFileChanged: {
+        if (root.ready && root.mode === "wallpaper" && root.wallpaperFile !== "")
+            root.generateFromWallpaper(root.wallpaperFile);
     }
 
     Component.onCompleted: root.loadState()

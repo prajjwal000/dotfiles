@@ -77,7 +77,7 @@ hl.env("HYPRCURSOR_SIZE", "24")
 
 -- Border colors for the current theme (rewritten by the theme engine).
 -- Comment out this line to turn the themed borders off.
-local borders = require("theme-borders")
+-- local borders = require("theme-borders")
 
 local gaps_in = 5
 local gaps_out = 10
@@ -244,10 +244,10 @@ hl.config({
     },
 })
 
--- Toggle ScrollOverview with SUPER+g
-hl.bind("SUPER + o", function()
-    hl.plugin.scrolloverview.overview("toggle all")
-end)
+-- -- Toggle ScrollOverview with SUPER+g
+-- hl.bind("SUPER + o", function()
+--     hl.plugin.scrolloverview.overview("toggle all")
+-- end)
 
 ----------------
 ----  MISC  ----
