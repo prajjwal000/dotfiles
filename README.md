@@ -92,6 +92,7 @@ with the other hyprland files:
 | `~/.config/quickshell/theme.conf` | the theme state: mode, preset, palette |
 | `~/.config/quickshell/wallpaper.conf` | the current wallpaper |
 | `~/.config/quickshell/bar.conf` | the bar style |
+| `~/.config/quickshell/launcher.conf` | launcher settings + app history/counts and calc history |
 | `~/.config/hypr/theme-borders.lua` | the border colors, written by the engine |
 
 `hyprland.lua` just requires `theme-borders.lua` (committed with defaults and

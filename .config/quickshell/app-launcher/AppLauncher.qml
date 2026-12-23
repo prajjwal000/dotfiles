@@ -13,15 +13,14 @@ import "../theme-switcher"
 //   qs ipc call launcher clipboard    open / toggle clipboard history
 //   qs ipc call launcher hide
 //
-// Settings live in state/launcher-state.json (edited from AppLauncherPage.qml).
+// Settings and runtime state (history, counts, calc history) live in
+// launcher.conf next to the shell config.
 // Needs: cliphist + wl-clipboard (clipboard mode).
 Scope {
     id: root
 
-    // The shell's own directory: the launcher state lives next to the
-    // config, so a staged copy keeps its own state.
+    // The shell's own directory, so a staged copy keeps its own state.
     readonly property string configDir: Quickshell.env("QS_CONFIG_DIR") || Quickshell.shellDir
-    readonly property string stateDir: configDir + "/state"
 
     // Launcher-owned presentation constants; the colors come from Theme.
     readonly property real panelAlpha: 0.92
@@ -34,17 +33,6 @@ Scope {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
 
-    Component.onCompleted: {
-        mkdirStateDir.running = true;
-    }
-
-    Process {
-        id: mkdirStateDir
-        running: false
-        command: ["sh", "-c", "mkdir -p \"$1\"", "sh", root.stateDir]
-    }
-
-    // Keep in sync with `defaults` in AppLauncherPage.qml
     readonly property var defaults: ({
         width: 420, lines: 3, typingLines: 4, inputAlpha: 0, iconAlpha: 1, iconColor: "accent", dragEnabled: true, syncOpacity: false, offX: 0, offY: 0, itemH: 44, iconSize: 24, radius: 10, inputH: 38, scale: 1, borderWidth: 1, dim: 0,
         startMode: "apps", matching: "prefix", sortMode: "recent",
@@ -65,7 +53,7 @@ Scope {
     readonly property var config: cfg
 
     FileView {
-        id: cfgFile; path: root.stateDir + "/launcher-state.json"; printErrors: false
+        id: cfgFile; path: root.configDir + "/launcher.conf"; printErrors: false
         watchChanges: true; onFileChanged: reload()
         onLoadFailed: error => { if (error === FileViewError.FileNotFound) writeAdapter(); }
         adapter: JsonAdapter {
@@ -98,6 +86,9 @@ Scope {
             property bool calcAuto: root.defaults.calcAuto
             property int calcHistRows: root.defaults.calcHistRows
             property bool calcCloseOnCopy: root.defaults.calcCloseOnCopy
+            property var history: ({})
+            property var counts: ({})
+            property var calcHist: []
         }
     }
 
@@ -300,7 +291,7 @@ Scope {
             sqrt: Math.sqrt, abs: Math.abs, ln: Math.log, log: Math.log10,
             sin: x => Math.sin(x * k), cos: x => Math.cos(x * k), tan: x => Math.tan(x * k)
         };
-        const consts = { pi: Math.PI, e: Math.E, ans: calcHist.length ? (parseFloat(calcHist[0].copy) || 0) : 0 };
+        const consts = { pi: Math.PI, e: Math.E, ans: cfg.calcHist.length ? (parseFloat(cfg.calcHist[0].copy) || 0) : 0 };
         let i = 0;
         let pct = false;   // true when the term just parsed ended in a postfix %
         // does this character start an operand? ("10%3" is modulo, "10%" / "10%+5" is a percentage)
@@ -387,25 +378,18 @@ Scope {
     }
 
     // ---- calculation history (saved when you press Enter on a result) ----
-    property var calcHist: []
-    FileView {
-        id: calcHistFile
-        path: root.stateDir + "/launcher-calc-history.json"; printErrors: false
-        onLoaded: { try { const j = JSON.parse(text()); if (Array.isArray(j)) root.calcHist = j; } catch (e) {} }
-    }
     function saveCalc(p) {
-        const h = [p].concat(calcHist.filter(x => x.expr !== p.expr)).slice(0, 30);
-        calcHist = h;
-        calcHistFile.setText(JSON.stringify(h));
+        cfg.calcHist = [p].concat(cfg.calcHist.filter(x => x.expr !== p.expr)).slice(0, 30);
+        cfgFile.writeAdapter();
     }
     function removeCalcHist(it) {
         if (!it || it.kind !== "calchist") return;
-        calcHist = calcHist.filter(x => x.expr !== it.payload.expr);
-        calcHistFile.setText(JSON.stringify(calcHist));
+        cfg.calcHist = cfg.calcHist.filter(x => x.expr !== it.payload.expr);
+        cfgFile.writeAdapter();
     }
-    function wipeCalcHist() { calcHist = []; calcHistFile.setText("[]"); }
+    function wipeCalcHist() { cfg.calcHist = []; cfgFile.writeAdapter(); }
     function calcHistResults(q) {
-        return calcHist
+        return cfg.calcHist
             .filter(h => q === "" || h.expr.toLowerCase().indexOf(q) >= 0)
             .slice(0, Math.max(0, Math.min(6, cfg.calcHistRows)))
             .map(h => ({ kind: "calchist", glyph: "\uf1da", title: h.expr, sub: "= " + h.text, payload: h }));
@@ -432,12 +416,12 @@ Scope {
         }
         if (cfg.sortMode === "recent")
             return out.sort((x, y) => x.g - y.g || x.r - y.r
-                || (history[y.payload.id] ?? 0) - (history[x.payload.id] ?? 0)
+                || (cfg.history[y.payload.id] ?? 0) - (cfg.history[x.payload.id] ?? 0)
                 || (x.lower < y.lower ? -1 : x.lower > y.lower ? 1 : 0));
         if (cfg.sortMode === "frequent")
             return out.sort((x, y) => x.g - y.g || x.r - y.r
-                || (counts[y.payload.id] ?? 0) - (counts[x.payload.id] ?? 0)
-                || (history[y.payload.id] ?? 0) - (history[x.payload.id] ?? 0)
+                || (cfg.counts[y.payload.id] ?? 0) - (cfg.counts[x.payload.id] ?? 0)
+                || (cfg.history[y.payload.id] ?? 0) - (cfg.history[x.payload.id] ?? 0)
                 || (x.lower < y.lower ? -1 : x.lower > y.lower ? 1 : 0));
         if (cfg.sortMode === "none") return out.sort((x, y) => x.g - y.g || x.r - y.r);
         return out.sort((x, y) => x.g - y.g || x.r - y.r || (x.lower < y.lower ? -1 : x.lower > y.lower ? 1 : 0));
@@ -450,19 +434,6 @@ Scope {
             out.push({ title: e.name, lower: e.name.toLowerCase(), icon: e.icon, iconSrc: iconPath(e.icon), payload: e });
         }
         return out;
-    }
-    property var history: ({})
-    FileView {
-        id: histFile
-        path: root.stateDir + "/launcher-history.json"; printErrors: false
-        onLoaded: { try { root.history = JSON.parse(text()); } catch (e) {} }
-    }
-    // how many times each app was opened (id -> count)
-    property var counts: ({})
-    FileView {
-        id: countsFile
-        path: root.stateDir + "/launcher-counts.json"; printErrors: false
-        onLoaded: { try { root.counts = JSON.parse(text()); } catch (e) {} }
     }
     property var clipItems: []
     property bool clipOk: true
@@ -517,14 +488,13 @@ Scope {
         if (it.kind !== "calc" || cfg.calcCloseOnCopy) hide();
         switch (it.kind) {
         case "app": {
-            const h = Object.assign({}, history);
+            const h = Object.assign({}, cfg.history);
             h[it.payload.id] = Date.now();
-            history = h;
-            histFile.setText(JSON.stringify(h));
-            const cn = Object.assign({}, counts);
+            cfg.history = h;
+            const cn = Object.assign({}, cfg.counts);
             cn[it.payload.id] = (cn[it.payload.id] ?? 0) + 1;
-            counts = cn;
-            countsFile.setText(JSON.stringify(cn));
+            cfg.counts = cn;
+            cfgFile.writeAdapter();
             if (it.payload.runInTerminal) {
                 // Terminal=true apps (btop, htop, ncdu...) need a terminal to run in
                 Quickshell.execDetached(["sh", "-c",

@@ -23,7 +23,7 @@ A declarative machine definition and a purpose-built QML shell share one semanti
 - Arch Linux with Hyprland (0.57+ Lua config), Quickshell, SDDM, Ghostty, Fish, Neovim.
 - `mise` is a one-shot bootstrap tool; after setup it is not needed in the session. The dotfiles are copied into place (`~/.config/*`, `~/Pictures/Wallpapers`).
 - External tools the shell relies on: matugen, awww, mpvpaper, ffmpeg, cliphist, wl-clipboard, playerctl, brightnessctl, NetworkManager.
-- Runtime state lives in the shell's own config dir (`~/.config/quickshell/`): `theme.conf` (theme state), `wallpaper.conf`, `bar.conf`, `state/launcher-state.json`; the generated Hyprland module is `~/.config/hypr/theme-borders.lua`.
+- Runtime state lives in the shell's own config dir (`~/.config/quickshell/`): `theme.conf` (theme state), `wallpaper.conf`, `bar.conf`, `launcher.conf` (launcher settings + usage history/counts/calc history); the generated Hyprland module is `~/.config/hypr/theme-borders.lua`.
 - IPC is performed with `qs ipc call <target> <method>`; `QS_CONFIG_PATH` / `QS_CONFIG_DIR` support staged copies for testing.
 
 ## Capabilities and Constraints
