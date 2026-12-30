@@ -19,10 +19,24 @@ Scope {
   property bool netMenuOpen: false
   property var wifiNetworks: []
   property bool wifiRadioOn: true
+  property bool wifiScanning: false
+  property bool wifiListPending: false
+  property real lastWifiScanTime: 0
+  property var savedWifiProfiles: []
+
+  property string netError: ""
+  property bool wifiConnecting: false
+  property bool passwordPromptOpen: false
+  property bool connectWithPassword: false
+  property string pendingSsid: ""
+  property string pendingPassword: ""
+  property string passwordText: ""
+  property string connectStderr: ""
+  property string connectStdout: ""
 
   // ---- bar style -----------------------------------------------------
   // "strip" : a translucent band flush with the screen edge
-  // "pill"  : a floating, square-cornered bar
+  // "pill"  : a square-cornered bar flush with the top and sides
   //
   // The shape is the only choice: the colors come from the theme, and the
   // translucency is a constant, not a setting. The bar has to stay readable
@@ -93,56 +107,268 @@ Scope {
     }
   }
 
-  function toggleWifiRadio() {
-    const next = !root.wifiRadioOn;
-    wifiRadioProc.command = ["sh", "-c",
-      "nmcli radio wifi " + (next ? "on" : "off") + " >/dev/null 2>&1"];
-    wifiRadioProc.running = true;
-    root.wifiRadioOn = next;
+  function isSecured(security) {
+    return !!security && security !== "--" && security.trim() !== "";
+  }
+
+  function unescapeNmcli(value) {
+    return value.replace(/\\([:\\])/g, "$1");
+  }
+
+  function applyWifiList(raw) {
+    const bySsid = {};
+    for (const line of raw.split("\n")) {
+      if (line.trim() === "") continue;
+      // nmcli -t output: SSID:SIGNAL:SECURITY (SSID may contain escaped ':')
+      const m = line.match(/^(.*):(\d+):(.*)$/);
+      if (!m) continue;
+      const ssid = root.unescapeNmcli(m[1]);
+      if (ssid === "") continue;
+      const signal = parseInt(m[2], 10);
+      const security = m[3].trim() || "--";
+      const existing = bySsid[ssid];
+      if (!existing || signal > existing.signal)
+        bySsid[ssid] = { ssid: ssid, signal: signal, security: security };
+    }
+    const list = [];
+    for (const key in bySsid) list.push(bySsid[key]);
+    list.sort((a, b) => b.signal - a.signal || a.ssid.localeCompare(b.ssid));
+    root.wifiNetworks = list;
+  }
+
+  function applySavedConnections(raw) {
+    const names = [];
+    for (const line of raw.split("\n")) {
+      if (line.trim() === "") continue;
+      const idx = line.lastIndexOf(":");
+      if (idx < 0) continue;
+      const type = line.slice(idx + 1);
+      if (type !== "802-11-wireless" && type !== "wifi") continue;
+      const name = root.unescapeNmcli(line.slice(0, idx));
+      if (name !== "" && names.indexOf(name) < 0) names.push(name);
+    }
+    root.savedWifiProfiles = names;
   }
 
   function refreshWifiNetworks() {
+    if (wifiListProc.running) {
+      root.wifiListPending = true;
+      return;
+    }
     wifiListProc.running = true;
   }
 
-  function connectToNetwork(ssid) {
-    wifiConnectProc.command = ["sh", "-c",
-      "nmcli device wifi connect \"$1\" >/dev/null 2>&1", "sh", ssid];
+  function startWifiScan(force) {
+    if (!root.wifiRadioOn || wifiScanProc.running) return;
+    const now = Date.now();
+    if (!force && now - root.lastWifiScanTime < 5000) return;
+    root.lastWifiScanTime = now;
+    root.wifiScanning = true;
+    wifiScanProc.running = true;
+  }
+
+  function toggleWifiRadio() {
+    const next = !root.wifiRadioOn;
+    root.wifiRadioOn = next;
+    if (!next) {
+      root.wifiScanning = false;
+      root.wifiNetworks = [];
+      root.cancelPasswordPrompt();
+    }
+    wifiRadioProc.command = ["sh", "-c",
+      "nmcli radio wifi " + (next ? "on" : "off") + " >/dev/null 2>&1"];
+    wifiRadioProc.running = true;
+  }
+
+  function openNetworkMenu() {
+    root.netMenuOpen = true;
+    root.refreshWifiNetworks();
+    root.startWifiScan(false);
+  }
+
+  function toggleNetworkMenu() {
+    if (root.netMenuOpen) {
+      root.netMenuOpen = false;
+    } else {
+      root.openNetworkMenu();
+    }
+  }
+
+  function openPasswordPrompt(ssid, message) {
+    root.pendingSsid = ssid;
+    root.passwordText = "";
+    root.netError = message || "";
+    root.passwordPromptOpen = true;
+  }
+
+  function cancelPasswordPrompt() {
+    root.passwordPromptOpen = false;
+    root.passwordText = "";
+    root.netError = "";
+    root.pendingSsid = "";
+  }
+
+  function selectNetwork(network) {
+    if (root.wifiConnecting) return;
+    root.netError = "";
+    if (!root.isSecured(network.security)) {
+      root.connectToNetwork(network.ssid, "");
+    } else if (root.savedWifiProfiles.indexOf(network.ssid) >= 0) {
+      root.connectToNetwork(network.ssid, "");
+    } else {
+      root.openPasswordPrompt(network.ssid, "");
+    }
+  }
+
+  function submitPassword() {
+    if (root.passwordText.length === 0 || root.wifiConnecting) return;
+    root.connectToNetwork(root.pendingSsid, root.passwordText);
+  }
+
+  function connectToNetwork(ssid, password) {
+    if (root.wifiConnecting) return;
+    const usePassword = password !== "";
+    root.connectWithPassword = usePassword;
+    root.pendingSsid = ssid;
+    root.pendingPassword = password;
+    root.netError = "";
+    root.connectStderr = "";
+    root.connectStdout = "";
+    const cmd = ["nmcli", "-w", "20"];
+    if (usePassword) cmd.push("--ask");
+    cmd.push("device", "wifi", "connect", ssid);
+    wifiConnectProc.stdinEnabled = usePassword;
+    wifiConnectProc.command = cmd;
+    root.wifiConnecting = true;
     wifiConnectProc.running = true;
-    root.netMenuOpen = false;
+  }
+
+  function connectionErrorText(raw) {
+    if (!raw) return "Connection failed";
+    const lines = raw.split("\n").map(line => line.trim()).filter(line => line !== "");
+    if (lines.length === 0) return "Connection failed";
+    return lines[lines.length - 1].replace(/^Error:\s*/i, "");
+  }
+
+  onNetMenuOpenChanged: {
+    if (!root.netMenuOpen) {
+      root.cancelPasswordPrompt();
+      root.netError = "";
+    }
+  }
+
+  onPasswordPromptOpenChanged: {
+    if (root.passwordPromptOpen)
+      Qt.callLater(() => passwordInput.forceActiveFocus());
   }
 
   Process {
     id: wifiRadioProc
     running: false
+    onRunningChanged: {
+      if (!running && root.wifiRadioOn) radioRefreshTimer.restart();
+    }
+  }
+
+  Timer {
+    id: radioRefreshTimer
+    interval: 800
+    repeat: false
+    onTriggered: {
+      root.refreshWifiNetworks();
+      root.startWifiScan(true);
+    }
   }
 
   Process {
     id: wifiConnectProc
     running: false
+    stdinEnabled: false
+    onStarted: {
+      if (root.pendingPassword !== "") {
+        wifiConnectProc.write(root.pendingPassword + "\n");
+        root.pendingPassword = "";
+      }
+    }
+    stdout: StdioCollector {
+      onStreamFinished: root.connectStdout = text
+    }
+    stderr: StdioCollector {
+      onStreamFinished: root.connectStderr = text
+    }
+    onExited: (exitCode, exitStatus) => {
+      const wasPassword = root.connectWithPassword;
+      const failedSsid = root.pendingSsid;
+      root.wifiConnecting = false;
+      root.pendingPassword = "";
+      if (exitCode === 0) {
+        root.passwordPromptOpen = false;
+        root.passwordText = "";
+        root.netError = "";
+        root.pendingSsid = "";
+        root.netMenuOpen = false;
+        savedConnectionsProc.running = true;
+        root.refreshWifiNetworks();
+        root.startWifiScan(false);
+      } else {
+        const message = root.connectionErrorText(root.connectStderr);
+        const needsSecret = /secret|password|psk|authentication/i.test(root.connectStderr);
+        const entry = root.wifiNetworks.find(n => n.ssid === failedSsid);
+        if (!wasPassword && needsSecret && entry && root.isSecured(entry.security) && root.netMenuOpen) {
+          root.openPasswordPrompt(failedSsid, "Enter the password to connect.");
+        } else {
+          root.netError = message;
+        }
+      }
+    }
   }
 
   Process {
     id: wifiListProc
-    running: false
-    command: ["sh", "-c",
-      "nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan yes 2>/dev/null | head -30"]
-    stdout: SplitParser {
-      onRead: data => {
-        const line = data.trim();
-        if (line === "") return;
-        // nmcli -t output: SSID:SIGNAL:SECURITY (SSID may contain ':')
-        const m = line.match(/^(.*):(\d+):(.*)$/);
-        if (!m) return;
-        const ssid = m[1];
-        if (ssid === "") return;
-        const entry = { ssid: ssid, signal: parseInt(m[2]), security: m[3] };
-        const list = root.wifiNetworks.slice();
-        const idx = list.findIndex(n => n.ssid === ssid);
-        if (idx >= 0) list[idx] = entry;
-        else list.push(entry);
-        root.wifiNetworks = list;
+    running: true
+    command: ["nmcli", "-t", "-f", "SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", "no"]
+    stdout: StdioCollector {
+      onStreamFinished: root.applyWifiList(text)
+    }
+    onRunningChanged: {
+      if (!running && root.wifiListPending) {
+        root.wifiListPending = false;
+        root.refreshWifiNetworks();
       }
+    }
+  }
+
+  Process {
+    id: wifiScanProc
+    running: false
+    // This runs in the background; the menu shows the cached list while it works.
+    command: ["nmcli", "-t", "-f", "SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", "yes"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        if (text.trim() !== "") root.applyWifiList(text);
+      }
+    }
+    onRunningChanged: {
+      if (!running && root.wifiScanning) {
+        root.wifiScanning = false;
+        wifiRefreshTimer.restart();
+      }
+    }
+  }
+
+  Timer {
+    id: wifiRefreshTimer
+    interval: 450
+    repeat: false
+    onTriggered: root.refreshWifiNetworks()
+  }
+
+  Process {
+    id: savedConnectionsProc
+    running: true
+    command: ["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"]
+    stdout: StdioCollector {
+      onStreamFinished: root.applySavedConnections(text)
     }
   }
 
@@ -151,7 +377,11 @@ Scope {
     running: true
     command: ["sh", "-c", "nmcli radio wifi 2>/dev/null"]
     stdout: StdioCollector {
-      onStreamFinished: root.wifiRadioOn = text.trim() !== "disabled"
+      onStreamFinished: {
+        const on = text.trim() !== "disabled";
+        root.wifiRadioOn = on;
+        if (on) root.startWifiScan(false);
+      }
     }
   }
 
@@ -159,16 +389,19 @@ Scope {
   PanelWindow {
     id: netMenu
     visible: root.netMenuOpen
+    focusable: root.netMenuOpen
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: root.netMenuOpen
+      ? WlrKeyboardFocus.OnDemand
+      : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
 
     anchors {
       top: true
       right: true
     }
-    margins.top: 38
+    margins.top: root.strip ? 38 : 42
     margins.right: 10
 
     implicitWidth: 264
@@ -189,14 +422,32 @@ Scope {
         anchors.margins: 8
         spacing: 2
 
-        Text {
-          text: "WI-FI NETWORKS"
-          color: Theme.textMuted
-          font.pixelSize: 10
-          font.family: root.font
-          font.bold: true
-          font.letterSpacing: 1.2
-          leftPadding: 6
+        Item {
+          width: parent.width
+          height: 14
+
+          Text {
+            anchors.left: parent.left
+            anchors.leftMargin: 6
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.passwordPromptOpen ? "CONNECT TO WI-FI" : "WI-FI NETWORKS"
+            color: Theme.textMuted
+            font.pixelSize: 10
+            font.family: root.font
+            font.bold: true
+            font.letterSpacing: 1.2
+          }
+
+          Text {
+            anchors.right: parent.right
+            anchors.rightMargin: 6
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.wifiScanning && !root.passwordPromptOpen
+            text: "scanning…"
+            color: Theme.textMuted
+            font.pixelSize: 10
+            font.family: root.font
+          }
         }
 
         Rectangle {
@@ -210,12 +461,14 @@ Scope {
 
           Rectangle {
             required property var modelData
+            visible: !root.passwordPromptOpen
             width: netMenuColumn.width
             height: 30
             radius: 6
+            opacity: root.wifiConnecting ? 0.5 : 1
             color: netHover.containsMouse ? Theme.bgHover : "transparent"
 
-            Row {
+            RowLayout {
               anchors.verticalCenter: parent.verticalCenter
               anchors.left: parent.left
               anchors.leftMargin: 6
@@ -224,7 +477,6 @@ Scope {
               spacing: 8
 
               Text {
-                anchors.verticalCenter: parent.verticalCenter
                 text: "󰖩"
                 color: Theme.accentGreen
                 font.pixelSize: 14
@@ -232,8 +484,7 @@ Scope {
               }
 
               Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, netMenuColumn.width - 80)
+                Layout.fillWidth: true
                 text: modelData.ssid
                 color: Theme.textPrimary
                 font.pixelSize: 12
@@ -241,10 +492,15 @@ Scope {
                 elide: Text.ElideRight
               }
 
-              Item { Layout.fillWidth: true }
+              Text {
+                visible: root.isSecured(modelData.security)
+                text: "󰌾"
+                color: Theme.textMuted
+                font.pixelSize: 11
+                font.family: root.font
+              }
 
               Text {
-                anchors.verticalCenter: parent.verticalCenter
                 text: modelData.signal + "%"
                 color: Theme.textMuted
                 font.pixelSize: 11
@@ -256,28 +512,177 @@ Scope {
               id: netHover
               anchors.fill: parent
               hoverEnabled: true
+              enabled: !root.wifiConnecting
               cursorShape: Qt.PointingHandCursor
-              onClicked: root.connectToNetwork(modelData.ssid)
+              onClicked: root.selectNetwork(modelData)
             }
           }
         }
 
         Text {
-          text: "no networks found"
+          text: !root.wifiRadioOn ? "Wi-Fi is off"
+              : root.wifiScanning ? "scanning for networks…"
+              : "no networks found"
           color: Theme.textMuted
           font.pixelSize: 12
           font.family: root.font
-          visible: root.wifiNetworks.length === 0
+          visible: !root.passwordPromptOpen && root.wifiNetworks.length === 0
+          wrapMode: Text.Wrap
+          width: parent.width
           leftPadding: 6
+          rightPadding: 6
+        }
+
+        Text {
+          text: root.netError
+          color: Theme.accentRed
+          font.pixelSize: 11
+          font.family: root.font
+          visible: !root.passwordPromptOpen && root.netError !== ""
+          wrapMode: Text.Wrap
+          width: parent.width
+          leftPadding: 6
+          rightPadding: 6
+        }
+
+        Column {
+          id: passwordPanel
+          visible: root.passwordPromptOpen
+          width: netMenuColumn.width
+          spacing: 6
+
+          Text {
+            width: parent.width
+            leftPadding: 6
+            rightPadding: 6
+            text: root.pendingSsid
+            color: Theme.textPrimary
+            font.pixelSize: 12
+            font.family: root.font
+            font.bold: true
+            elide: Text.ElideRight
+          }
+
+          Rectangle {
+            width: parent.width
+            height: 30
+            radius: 6
+            color: Theme.bgSurface
+            border.width: 1
+            border.color: passwordInput.activeFocus
+              ? Theme.accentPrimary
+              : Theme.bgBorder
+
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              anchors.left: parent.left
+              anchors.leftMargin: 8
+              text: "password"
+              visible: root.passwordText.length === 0
+              color: Theme.textMuted
+              font.pixelSize: 12
+              font.family: root.font
+            }
+
+            TextInput {
+              id: passwordInput
+              anchors.fill: parent
+              anchors.leftMargin: 8
+              anchors.rightMargin: 8
+              verticalAlignment: TextInput.AlignVCenter
+              color: Theme.textPrimary
+              font.pixelSize: 12
+              font.family: root.font
+              echoMode: TextInput.Password
+              passwordCharacter: "•"
+              selectByMouse: true
+              enabled: !root.wifiConnecting
+              focus: root.passwordPromptOpen
+              text: root.passwordText
+              onTextEdited: root.passwordText = text
+              onAccepted: root.submitPassword()
+              Keys.onEscapePressed: root.cancelPasswordPrompt()
+            }
+          }
+
+          Text {
+            width: parent.width
+            leftPadding: 6
+            rightPadding: 6
+            text: root.netError
+            visible: root.netError !== ""
+            color: Theme.accentRed
+            font.pixelSize: 11
+            font.family: root.font
+            wrapMode: Text.Wrap
+          }
+
+          Row {
+            width: parent.width
+            spacing: 6
+
+            Rectangle {
+              width: (passwordPanel.width - 6) / 2
+              height: 28
+              radius: 6
+              color: Theme.accentPrimary
+              opacity: (root.passwordText.length > 0 && !root.wifiConnecting) ? 1 : 0.5
+
+              Text {
+                anchors.centerIn: parent
+                text: root.wifiConnecting ? "connecting…" : "connect"
+                color: Theme.bgBase
+                font.pixelSize: 12
+                font.family: root.font
+                font.bold: true
+              }
+
+              MouseArea {
+                anchors.fill: parent
+                enabled: root.passwordText.length > 0 && !root.wifiConnecting
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.submitPassword()
+              }
+            }
+
+            Rectangle {
+              width: (passwordPanel.width - 6) / 2
+              height: 28
+              radius: 6
+              color: cancelHover.containsMouse ? Theme.bgHover : Theme.bgSurface
+              border.width: 1
+              border.color: Theme.bgBorder
+              opacity: root.wifiConnecting ? 0.5 : 1
+
+              Text {
+                anchors.centerIn: parent
+                text: "cancel"
+                color: Theme.textPrimary
+                font.pixelSize: 12
+                font.family: root.font
+              }
+
+              MouseArea {
+                id: cancelHover
+                anchors.fill: parent
+                hoverEnabled: true
+                enabled: !root.wifiConnecting
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.cancelPasswordPrompt()
+              }
+            }
+          }
         }
 
         Rectangle {
+          visible: !root.passwordPromptOpen
           width: parent.width
           height: 1
           color: Theme.bgBorder
         }
 
         Rectangle {
+            visible: !root.passwordPromptOpen
             width: netMenuColumn.width
             height: 30
             radius: 6
@@ -315,6 +720,19 @@ Scope {
         }
       }
     }
+
+    Shortcut {
+      sequence: "Escape"
+      enabled: root.netMenuOpen && !root.passwordPromptOpen
+      onActivated: root.netMenuOpen = false
+    }
+  }
+
+  HyprlandFocusGrab {
+    id: netMenuFocusGrab
+    windows: [netMenu]
+    active: root.netMenuOpen
+    onCleared: root.netMenuOpen = false
   }
 
   // MPRIS active player
@@ -334,7 +752,7 @@ Scope {
     function toggleStyle(): void { root.setStyle(root.strip ? "pill" : "strip"); }
     // which style is active
     function style(): string { return root.style; }
-    function networkMenu(): void { root.netMenuOpen = !root.netMenuOpen; }
+    function networkMenu(): void { root.toggleNetworkMenu(); }
   }
 
   PwObjectTracker {
@@ -408,17 +826,14 @@ Scope {
       //
       // The strip is flush with the screen edge and translucent: it is a
       // scrim over the wallpaper, and it carries a hairline so its edge
-      // survives any background. The pill floats as a sharp, square-cornered
-      // bar and is opaque. Both take their colors from the theme.
+      // survives any background. The pill is an opaque square bar flush with
+      // the top and sides. Both take their colors from the theme.
       Rectangle {
         id: barSurface
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.topMargin: root.strip ? 0 : 4
-        anchors.leftMargin: root.strip ? 0 : 8
-        anchors.rightMargin: root.strip ? 0 : 8
-        height: parent.height - (root.strip ? 0 : 4)
+        height: parent.height
         radius: 0
         color: root.strip
           ? Qt.rgba(Theme.bgBase.r, Theme.bgBase.g, Theme.bgBase.b,
@@ -870,8 +1285,7 @@ Scope {
                   if (mouse.button === Qt.LeftButton) {
                     root.toggleWifiRadio();
                   } else if (mouse.button === Qt.RightButton) {
-                    root.netMenuOpen = !root.netMenuOpen;
-                    if (root.netMenuOpen) root.refreshWifiNetworks();
+                    root.toggleNetworkMenu();
                   }
                 }
               }
