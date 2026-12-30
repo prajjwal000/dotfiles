@@ -22,7 +22,7 @@ Scope {
 
   // ---- bar style -----------------------------------------------------
   // "strip" : a translucent band flush with the screen edge
-  // "pill"  : a floating bar with rounded corners
+  // "pill"  : a floating, square-cornered bar
   //
   // The shape is the only choice: the colors come from the theme, and the
   // translucency is a constant, not a setting. The bar has to stay readable
@@ -30,6 +30,7 @@ Scope {
   // under it is.
   property string style: "strip"
   readonly property bool strip: style === "strip"
+  readonly property int controlRadius: strip ? 12 : 0
 
   readonly property real scrimAlpha: 0.78
   readonly property real borderAlpha: 0.35
@@ -407,8 +408,8 @@ Scope {
       //
       // The strip is flush with the screen edge and translucent: it is a
       // scrim over the wallpaper, and it carries a hairline so its edge
-      // survives any background. The pill floats with rounded corners and
-      // is opaque. Both take their colors from the theme.
+      // survives any background. The pill floats as a sharp, square-cornered
+      // bar and is opaque. Both take their colors from the theme.
       Rectangle {
         id: barSurface
         anchors.top: parent.top
@@ -418,7 +419,7 @@ Scope {
         anchors.leftMargin: root.strip ? 0 : 8
         anchors.rightMargin: root.strip ? 0 : 8
         height: parent.height - (root.strip ? 0 : 4)
-        radius: root.strip ? 0 : 12
+        radius: 0
         color: root.strip
           ? Qt.rgba(Theme.bgBase.r, Theme.bgBase.g, Theme.bgBase.b,
                     root.scrimAlpha)
@@ -481,9 +482,9 @@ Scope {
                 Accessible.role: Accessible.Button
                 Accessible.name: "Workspace " + modelData.id + (modelData.focused ? ", active" : "") + (modelData.urgent ? ", urgent" : "")
 
-                width: modelData.focused ? 32 : 24
+                width: modelData.focused && root.strip ? 32 : 24
                 height: 24
-                radius: 12
+                radius: root.controlRadius
                 color: modelData.focused ? Theme.accentPrimary :
                        modelData.urgent && urgentBlink ? Theme.accentRed : Theme.bgSurface
 
@@ -528,7 +529,7 @@ Scope {
           Rectangle {
             height: 24
             width: nowPlayingContent.width + 16
-            radius: 12
+            radius: root.controlRadius
             color: Theme.bgSurface
             visible: root.activePlayer !== null
 
@@ -666,7 +667,7 @@ Scope {
           Rectangle {
             height: 24
             width: volContent.width + 12
-            radius: 12
+            radius: root.controlRadius
             color: Theme.bgSurface
 
             Accessible.role: Accessible.StaticText
@@ -735,7 +736,7 @@ Scope {
           Rectangle {
             height: 24
             width: brightContent.width + 12
-            radius: 12
+            radius: root.controlRadius
             color: Theme.bgSurface
             visible: brightnessFile.path !== ""
 
@@ -793,7 +794,7 @@ Scope {
             Rectangle {
               height: 24
               width: cpuContent.width + 12
-              radius: 12
+              radius: root.controlRadius
               color: Theme.bgSurface
               Accessible.role: Accessible.StaticText
               Accessible.name: "CPU: " + SystemInfo.cpuUsage
@@ -825,7 +826,7 @@ Scope {
               id: netButton
               height: 24
               width: netContent.width + 12
-              radius: 12
+              radius: root.controlRadius
               color: root.netMenuOpen ? Theme.bgHover : Theme.bgSurface
               Accessible.role: Accessible.StaticText
               Accessible.name: {
@@ -880,7 +881,7 @@ Scope {
             Rectangle {
               height: 24
               width: battContent.width + 12
-              radius: 12
+              radius: root.controlRadius
               color: Theme.bgSurface
               visible: SystemInfo.batteryPresent
               Accessible.role: Accessible.StaticText
@@ -947,7 +948,7 @@ Scope {
           Rectangle {
             implicitHeight: 24
             implicitWidth: trayIcons.implicitWidth + 4
-            radius: 12
+            radius: root.controlRadius
             color: Theme.bgSurface
 
             RowLayout {
