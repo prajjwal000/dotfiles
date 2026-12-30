@@ -42,9 +42,7 @@ Scope {
   readonly property var styleNames: ["strip", "pill"]
 
   function setStyle(newStyle) {
-    // "43pr" was the old name of the strip style
     let s = newStyle;
-    if (s === "43pr") s = "strip";
     root.style = root.styleNames.indexOf(s) >= 0 ? s : "strip";
     // Written through a process: a FileView write that lands while the view
     // is still loading gets dropped, and the bar style may not go missing.
