@@ -226,24 +226,24 @@ hl.config({
 })
 
 -- .config/hypr/hyprland.lua
-hl.config({
-    plugin = {
-        scrolloverview = {
-            gesture_distance = 100, -- how far is the "max" for the gesture
-            scale = 0.75,           -- preferred overview scale
-            workspace_gap = 25,
-            layout = "vertical",    -- vertical, horizontal, or auto (per-monitor orientation)
-            wallpaper = 0,          -- 0: global only, 1: per-workspace only, 2: both
-            blur = true,            -- blur only the main overview wallpaper
-
-            shadow = {
-                enabled = false,
-                range = 50,
-            },
-        },
-    },
-})
-
+-- hl.config({
+--     plugin = {
+--         scrolloverview = {
+--             gesture_distance = 100, -- how far is the "max" for the gesture
+--             scale = 0.75,           -- preferred overview scale
+--             workspace_gap = 25,
+--             layout = "vertical",    -- vertical, horizontal, or auto (per-monitor orientation)
+--             wallpaper = 0,          -- 0: global only, 1: per-workspace only, 2: both
+--             blur = true,            -- blur only the main overview wallpaper
+--
+--             shadow = {
+--                 enabled = false,
+--                 range = 50,
+--             },
+--         },
+--     },
+-- })
+--
 -- -- Toggle ScrollOverview with SUPER+g
 -- hl.bind("SUPER + o", function()
 --     hl.plugin.scrolloverview.overview("toggle all")
